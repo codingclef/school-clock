@@ -67,11 +67,11 @@ function ItemEditor({ preset, day, onSave, onDelete }: {
     <div className="item-list">
       {items.length === 0 && <p className="muted">등록된 항목이 없습니다. 첫 수업을 추가해 주세요.</p>}
       {items.map(item => <div className="item-row" key={item.id}>
-        <div className="item-summary"><strong>{item.label}</strong><span className="item-type">{item.type === 'break' ? '쉬는 시간' : '수업/활동'}</span></div>
-        <time>{item.startTime} — {item.endTime}</time>
+        <div className="item-summary"><strong title={item.label}>{item.label}</strong><span className="item-type">{item.type === 'break' ? '쉬는 시간' : '수업/활동'}</span></div>
+        <time>{item.startTime}–{item.endTime}</time>
         <div className="row-actions">
-          <button type="button" className="text-button" onClick={() => { setEditingId(item.id); setDraft({ label: item.label, type: item.type, startTime: item.startTime, endTime: item.endTime }); setError('') }}>수정</button>
-          <button type="button" className="text-button danger" onClick={() => onDelete(item.id)}>삭제</button>
+          <button type="button" className="item-action" aria-label={`${item.label} 수정`} title="수정" onClick={() => { setEditingId(item.id); setDraft({ label: item.label, type: item.type, startTime: item.startTime, endTime: item.endTime }); setError('') }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4z"/></svg></button>
+          <button type="button" className="item-action danger" aria-label={`${item.label} 삭제`} title="삭제" onClick={() => onDelete(item.id)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg></button>
         </div>
       </div>)}
     </div>
@@ -80,8 +80,8 @@ function ItemEditor({ preset, day, onSave, onDelete }: {
       <div className="field-grid">
         <label>이름<input value={draft.label} onChange={event => setDraft({ ...draft, label: event.target.value })} placeholder="예: 1교시, 점심시간" required maxLength={40} /></label>
         <label>종류<select value={draft.type} onChange={event => setDraft({ ...draft, type: event.target.value as ScheduleItem['type'] })}><option value="class">수업/활동</option><option value="break">쉬는 시간</option></select></label>
-        <label>시작<input type="time" value={draft.startTime} onChange={event => setDraft({ ...draft, startTime: event.target.value })} required /></label>
-        <label>종료<input type="time" value={draft.endTime} onChange={event => setDraft({ ...draft, endTime: event.target.value })} required /></label>
+        <label>시작<span className="time-field"><span aria-hidden="true" className={draft.startTime ? '' : 'time-placeholder'}>{draft.startTime || '시간 선택'}</span><input type="time" value={draft.startTime} onChange={event => setDraft({ ...draft, startTime: event.target.value })} required /></span></label>
+        <label>종료<span className="time-field"><span aria-hidden="true" className={draft.endTime ? '' : 'time-placeholder'}>{draft.endTime || '시간 선택'}</span><input type="time" value={draft.endTime} onChange={event => setDraft({ ...draft, endTime: event.target.value })} required /></span></label>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions"><button className="primary" type="submit">{editingId ? '변경 저장' : '항목 추가'}</button>{editingId && <button type="button" onClick={reset}>취소</button>}</div>
