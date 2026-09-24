@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 test('모바일 시간표의 입력·행 배치와 추가·수정·삭제', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: '설정 열기' }).click()
+  await expect(page.locator('.app-version')).toContainText(/빌드 .* KST/)
   await page.getByRole('button', { name: '편집' }).click()
 
   const form = page.locator('.item-form')

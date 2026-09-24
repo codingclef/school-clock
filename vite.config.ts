@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
-  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC') },
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }) + ' KST') },
   plugins: [
     react(),
     VitePWA({

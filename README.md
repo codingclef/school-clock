@@ -40,7 +40,7 @@ UI/UX를 수정할 때는 영향받는 동작과 화면 경계를 `e2e/`의 Play
 
 ## 버전 확인과 릴리스
 
-설정 맨 아래에 현재 실행 중인 앱의 버전과 빌드 시각(UTC)이 표시됩니다. 버전은 `package.json`과 `package-lock.json`에서 관리합니다. 릴리스마다 `npm version patch|minor|major --no-git-tag-version`으로 올리고, 같은 번호의 Git 태그를 붙여 `main`에 배포합니다. 업데이트 직후 예전 버전이 보이면 앱을 새로고침하세요.
+설정 맨 아래에 현재 실행 중인 앱의 버전과 빌드 시각(한국 시간, KST)이 표시됩니다. 버전은 `package.json`과 `package-lock.json`에서 관리합니다. 릴리스마다 `npm version patch|minor|major --no-git-tag-version`으로 올리고, 같은 번호의 Git 태그를 붙여 `main`에 배포합니다. 업데이트 직후 예전 버전이 보이면 앱을 새로고침하세요.
 
 ## GitHub와 Vercel 배포
 
