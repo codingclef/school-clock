@@ -245,7 +245,12 @@ export default function App() {
   return page === 'clock' ? <main className={`clock-page view-${clockOrientation}`}>
     <header className="clock-header">
       <div className="date">{now.getFullYear()}년 {now.getMonth() + 1}월 {now.getDate()}일 ({['일', '월', '화', '수', '목', '금', '토'][now.getDay()]})</div>
-      <div className="clock-controls"><button className="view-button" type="button" aria-label={clockOrientation === 'portrait' ? '가로 보기' : '세로 보기'} onClick={() => commit(current => ({ ...current, settings: { ...current.settings, clockOrientation: clockOrientation === 'portrait' ? 'landscape' : 'portrait' } }))}>{clockOrientation === 'portrait' ? '가로' : '세로'}</button>
+      <div className="clock-controls"><button className="view-button" type="button" aria-label={clockOrientation === 'portrait' ? '가로 보기' : '세로 보기'} title={clockOrientation === 'portrait' ? '가로 보기' : '세로 보기'} onClick={() => commit(current => ({ ...current, settings: { ...current.settings, clockOrientation: clockOrientation === 'portrait' ? 'landscape' : 'portrait' } }))}>
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6.5 11a10.5 10.5 0 0 1 19 0"/><path d="m22.3 8.8 3.2 2.2 1.1-3.4"/>
+          {clockOrientation === 'portrait' ? <><rect x="5" y="15" width="22" height="12" rx="2.5"/><path d="M23.5 19.5v3"/></> : <><rect x="10" y="13" width="12" height="16" rx="2.5"/><path d="M14.5 25.5h3"/></>}
+        </svg>
+      </button>
       <button className="icon-button" type="button" aria-label="설정 열기" onClick={() => { requestPersistenceOnce(); setPage('settings') }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l-1.86 1.86a1.7 1.7 0 0 0-1.88-.34l-1.16.48a1.7 1.7 0 0 0-1.04 1.56v.06h-2.6v-.06a1.7 1.7 0 0 0-1.04-1.56L9 18.4a1.7 1.7 0 0 0-1.88.34l-1.86-1.86A1.7 1.7 0 0 0 5.6 15l-.48-1.16A1.7 1.7 0 0 0 3.56 12.8H3.5v-2.6h.06a1.7 1.7 0 0 0 1.56-1.04L5.6 8a1.7 1.7 0 0 0-.34-1.88l1.86-1.86A1.7 1.7 0 0 0 9 4.6l1.16-.48A1.7 1.7 0 0 0 11.2 2.56V2.5h2.6v.06a1.7 1.7 0 0 0 1.04 1.56L16 4.6a1.7 1.7 0 0 0 1.88-.34l1.86 1.86A1.7 1.7 0 0 0 19.4 8l.48 1.16a1.7 1.7 0 0 0 1.56 1.04h.06v2.6h-.06a1.7 1.7 0 0 0-1.56 1.04z"/></svg></button>
       </div>
     </header>

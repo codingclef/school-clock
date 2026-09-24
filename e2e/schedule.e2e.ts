@@ -52,8 +52,15 @@ test('모바일 시간표의 입력·행 배치와 추가·수정·삭제', asyn
 
 test('시계 보기 방향이 새로고침 후 유지된다', async ({ page }) => {
   await page.goto('/')
+  const switchButton = page.getByRole('button', { name: '가로 보기' })
+  await expect(switchButton.locator('svg rect')).toHaveAttribute('width', '22')
+  const buttonBox = await switchButton.boundingBox()
+  expect(buttonBox?.width).toBe(44)
+  expect(buttonBox?.height).toBe(44)
+  expect(buttonBox!.x + buttonBox!.width).toBeLessThanOrEqual(page.viewportSize()!.width)
   await page.getByRole('button', { name: '가로 보기' }).click()
   await expect(page.locator('.clock-page')).toHaveClass(/view-landscape/)
+  await expect(page.getByRole('button', { name: '세로 보기' }).locator('svg rect')).toHaveAttribute('width', '12')
   await page.reload()
   await expect(page.locator('.clock-page')).toHaveClass(/view-landscape/)
   await expect(page.getByRole('button', { name: '세로 보기' })).toBeVisible()
