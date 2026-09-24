@@ -36,7 +36,11 @@ npm run preview
 
 ## GitHub와 Vercel 배포
 
-이 폴더를 GitHub 저장소 루트로 올리고 Vercel에서 저장소를 연결합니다. `vercel.json`에 Vite 빌드 명령과 `dist` 출력 폴더를 명시했습니다. 환경 변수와 서버 기능은 필요 없습니다. 앱은 URL 경로를 나누지 않으므로 SPA 라우팅 rewrite도 필요 없습니다.
+프로덕션 URL: [school-clock-kappa.vercel.app](https://school-clock-kappa.vercel.app/)
+
+소스는 비공개 [codingclef/school-clock](https://github.com/codingclef/school-clock) 저장소에 있습니다. Vercel의 `codingclef/school-clock` 프로젝트가 `main` 브랜치와 연결되어 있어 새 커밋을 push하면 자동으로 프로덕션 배포가 시작됩니다. 공개 URL은 로그인 없이 열 수 있습니다.
+
+`vercel.json`에 Vite 빌드 명령과 `dist` 출력 폴더를 명시했습니다. 환경 변수와 서버 기능은 필요 없습니다. 앱은 URL 경로를 나누지 않으므로 SPA 라우팅 rewrite도 필요 없습니다.
 
 서로 다른 사용자가 같은 URL에 접속해도 데이터는 공유되지 않습니다. 각 브라우저의 `localStorage`에만 저장되며, 기기·브라우저 간 자동 동기화는 없습니다. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 **설정 백업**으로 JSON 파일을 보관하세요.
 
