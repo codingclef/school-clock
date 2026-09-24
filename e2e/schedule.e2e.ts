@@ -57,3 +57,36 @@ test('시계 보기 방향이 새로고침 후 유지된다', async ({ page }) =
   await expect(page.locator('.clock-page')).toHaveClass(/view-landscape/)
   await expect(page.getByRole('button', { name: '세로 보기' })).toBeVisible()
 })
+
+test('가로 시계에서 수업 정보와 카운트다운이 크게 보이고 시계와 겹치지 않는다', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-09-24T01:30:00Z') })
+  await page.addInitScript(() => {
+    localStorage.setItem('school-clock-data', JSON.stringify({
+      version: 1,
+      settings: { activePresetId: 'test', theme: 'light', wakeLockEnabled: false, showRemainingTime: true, clockOrientation: 'landscape' },
+      presets: [{ id: 'test', name: '테스트', schedules: {
+        monday: [], tuesday: [], wednesday: [], thursday: [{ id: 'lesson', label: '1교시', type: 'class', startTime: '10:00', endTime: '11:00' }], friday: []
+      } }]
+    }))
+  })
+  await page.goto('/')
+
+  for (const size of [page.viewportSize()!, { width: 844, height: 390 }]) {
+    await page.setViewportSize(size)
+    await expect(page.locator('.status-main')).toContainText('1교시')
+    await expect(page.locator('.remaining')).toContainText('종료까지 30:00')
+    const metrics = await page.evaluate(() => {
+      const main = document.querySelector('.status-main')!
+      const remaining = document.querySelector('.remaining')!
+      const clock = document.querySelector('.clock-display')!
+      const a = main.getBoundingClientRect()
+      const b = remaining.getBoundingClientRect()
+      const c = clock.getBoundingClientRect()
+      const separate = (x: DOMRect, y: DOMRect) => x.right <= y.left || y.right <= x.left || x.bottom <= y.top || y.bottom <= x.top
+      return { mainSize: parseFloat(getComputedStyle(main).fontSize), remainingSize: parseFloat(getComputedStyle(remaining).fontSize), noOverlap: separate(a, c) && separate(b, c) }
+    })
+    expect(metrics.mainSize).toBeGreaterThanOrEqual(24)
+    expect(metrics.remainingSize).toBeGreaterThanOrEqual(20)
+    expect(metrics.noOverlap).toBe(true)
+  }
+})

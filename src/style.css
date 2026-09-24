@@ -107,15 +107,15 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent);
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (max-width: 360px) { .status-main { font-size: 1.1rem; } }
 @media (max-height: 430px) { .status { margin-top: 0; gap: 2px; } .status-main { font-size: 1.15rem; } .remaining { font-size: 1rem; } }
-@media (max-height: 430px) and (orientation: landscape) { .clock-center { top: 120px; } .clock-time { font-size: min(19vw, 46dvh); font-size: min(21cqw, 46dvh); } }
+@media (max-height: 430px) and (orientation: landscape) { .clock-center { top: 120px; } .clock-time { font-size: min(19vw, 46dvh); font-size: min(21cqw, 46dvh); } .view-landscape .status { gap: 4px; } .view-landscape .status-main { font-size: clamp(1.5rem, 4.2dvw, 2.5rem); } .view-landscape .remaining { font-size: clamp(1.25rem, 3.4dvw, 2rem); } }
 @media (min-width: 640px) { .item-row { gap: 16px; } }
 @media (max-width: 480px) { .settings-page { padding-top: 16px; } .page-header h1 { font-size: 1.5rem; } .field-grid { grid-template-columns: minmax(0, 1fr); } .preset-row input { max-width: none; } }
 @media (orientation: portrait) {
   .view-landscape { position: fixed; top: 0; left: 100dvw; width: 100dvh; height: 100dvw; min-height: 0; transform-origin: top left; transform: rotate(90deg); padding: max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-top)); }
   .view-landscape .date { font-size: clamp(1.1rem, 2.5dvh, 2rem); }
-  .view-landscape .status { margin-top: 0; gap: 2px; }
-  .view-landscape .status-main { font-size: 1.15rem; }
-  .view-landscape .remaining { font-size: 1rem; }
+  .view-landscape .status { margin-top: 0; gap: 4px; }
+  .view-landscape .status-main { font-size: clamp(1.5rem, 4.2dvh, 2.5rem); }
+  .view-landscape .remaining { font-size: clamp(1.25rem, 3.4dvh, 2rem); }
   .view-landscape .clock-center { top: 120px; left: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-bottom)); }
   .view-landscape .clock-time { font-size: min(21cqw, 46dvw); }
   .view-landscape .meridiem { font-size: clamp(1.1rem, min(4.5cqw, 9dvw), 5rem); }
