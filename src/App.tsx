@@ -67,7 +67,7 @@ function ItemEditor({ preset, day, onSave, onDelete }: {
     <div className="item-list">
       {items.length === 0 && <p className="muted">등록된 항목이 없습니다. 첫 수업을 추가해 주세요.</p>}
       {items.map(item => <div className="item-row" key={item.id}>
-        <div><strong>{item.label}</strong><span className="item-type">{item.type === 'break' ? '쉬는 시간' : '수업/활동'}</span></div>
+        <div className="item-summary"><strong>{item.label}</strong><span className="item-type">{item.type === 'break' ? '쉬는 시간' : '수업/활동'}</span></div>
         <time>{item.startTime} — {item.endTime}</time>
         <div className="row-actions">
           <button type="button" className="text-button" onClick={() => { setEditingId(item.id); setDraft({ label: item.label, type: item.type, startTime: item.startTime, endTime: item.endTime }); setError('') }}>수정</button>
@@ -224,8 +224,10 @@ export default function App() {
     </header>
     <Status now={now} preset={active} showRemainingTime={data.settings.showRemainingTime} />
     <div className="clock-center" aria-label={`현재 시각 ${now.getHours() < 12 ? '오전' : '오후'} ${two(now.getHours() % 12 || 12)}시 ${two(now.getMinutes())}분 ${two(now.getSeconds())}초`}>
-      <span className="meridiem" aria-hidden="true">{now.getHours() < 12 ? 'AM' : 'PM'}</span>
-      <time className="clock-time" aria-hidden="true" dateTime={`${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`}>{two(now.getHours() % 12 || 12)}:{two(now.getMinutes())}:{two(now.getSeconds())}</time>
+      <div className="clock-display">
+        <time className="clock-time" aria-hidden="true" dateTime={`${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`}>{two(now.getHours() % 12 || 12)}:{two(now.getMinutes())}:{two(now.getSeconds())}</time>
+        <span className="meridiem" aria-hidden="true">{now.getHours() < 12 ? 'AM' : 'PM'}</span>
+      </div>
     </div>
     {!active && <button className="setup-link" type="button" onClick={addPreset}>시간표 만들기</button>}
   </main> : <main className="settings-page">
