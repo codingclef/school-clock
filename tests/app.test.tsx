@@ -1,0 +1,137 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import App from '../src/App'
+import { useWakeLock } from '../src/hooks'
+import { getScheduleState } from '../src/schedule'
+import { exportAppData, importAppData, loadAppData, saveAppData, validateAppData } from '../src/storage'
+import { emptySchedules, type SchedulePreset } from '../src/types'
+
+const monday = (hour: number, minute: number, second = 0) => new Date(2026, 8, 21, hour, minute, second)
+const preset: SchedulePreset = {
+  id: 'normal', name: '일반', schedules: {
+    ...emptySchedules(),
+    monday: [
+      { id: 'one', label: '1교시', type: 'class', startTime: '08:40', endTime: '09:25' },
+      { id: 'two', label: '2교시', type: 'class', startTime: '09:35', endTime: '10:20' },
+      { id: 'lunch', label: '점심시간', type: 'break', startTime: '10:20', endTime: '11:00' }
+    ]
+  }
+}
+
+beforeEach(() => {
+  const values = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value) },
+    removeItem: (key: string) => { values.delete(key) },
+    clear: () => values.clear(),
+    get length() { return values.size }
+  })
+})
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+describe('시간 판정', () => {
+  it.each([
+    [8, 39, 59, 'BEFORE_FIRST'],
+    [8, 40, 0, 'ACTIVE_ITEM'],
+    [9, 24, 59, 'ACTIVE_ITEM'],
+    [9, 25, 0, 'AUTO_BREAK'],
+    [9, 34, 59, 'AUTO_BREAK'],
+    [9, 35, 0, 'ACTIVE_ITEM'],
+    [11, 0, 0, 'AFTER_LAST']
+  ])('%s:%s:%s → %s', (hour, minute, second, kind) => {
+    expect(getScheduleState(monday(hour as number, minute as number, second as number), preset).kind).toBe(kind)
+  })
+  it('명시적 쉬는 시간과 빈 요일을 구분한다', () => {
+    const lunch = getScheduleState(monday(10, 30), preset)
+    expect(lunch.kind).toBe('ACTIVE_ITEM')
+    if (lunch.kind === 'ACTIVE_ITEM') expect(lunch.item.type).toBe('break')
+    expect(getScheduleState(new Date(2026, 8, 22, 9), preset).kind).toBe('NO_SCHEDULE')
+  })
+  it('시작 전과 자동 쉬는 시간의 남은 초를 계산한다', () => {
+    expect(getScheduleState(monday(8, 39, 59), preset).remainingSeconds).toBe(1)
+    expect(getScheduleState(monday(9, 25), preset).remainingSeconds).toBe(600)
+  })
+  it('겹치는 수업은 저장 경계에서 거부한다', () => {
+    const data = loadAppData()
+    const overlap = { ...preset, schedules: { ...preset.schedules, monday: [...preset.schedules.monday, { id: 'bad', label: '겹침', type: 'class' as const, startTime: '09:00', endTime: '09:50' }] } }
+    expect(() => saveAppData({ ...data, presets: [overlap], settings: { ...data.settings, activePresetId: overlap.id } })).toThrow('겹칩니다')
+  })
+})
+
+describe('로컬 저장과 백업', () => {
+  it('최초 데이터를 만들고 저장·재로드하며 선택한 프리셋을 유지한다', () => {
+    const first = loadAppData()
+    expect(first.version).toBe(1)
+    expect(first.presets).toHaveLength(1)
+    expect(localStorage.length).toBe(1)
+    const added = { ...preset, id: 'new' }
+    saveAppData({ ...first, presets: [...first.presets, added], settings: { ...first.settings, activePresetId: 'new' } })
+    expect(loadAppData().settings.activePresetId).toBe('new')
+    saveAppData({ ...loadAppData(), presets: [added] })
+    expect(loadAppData().presets).toHaveLength(1)
+  })
+  it('잘못된 저장 데이터는 fallback하고 이전 값을 덮어쓰지 않는다', () => {
+    localStorage.setItem('school-clock-data', '{bad json')
+    expect(loadAppData().presets).toHaveLength(1)
+    expect(localStorage.getItem('school-clock-data')).toBe('{bad json')
+    expect(() => validateAppData({ version: 2, settings: {}, presets: [] })).toThrow()
+  })
+  it('백업에 모든 설정을 담고 복원 데이터로 덮어쓸 수 있다', () => {
+    const first = loadAppData()
+    const backup = exportAppData({ ...first, presets: [preset], settings: { ...first.settings, activePresetId: preset.id, theme: 'dark' } })
+    const restored = importAppData(backup)
+    saveAppData(restored)
+    expect(loadAppData().settings.theme).toBe('dark')
+    expect(loadAppData().presets[0].schedules.monday).toHaveLength(3)
+  })
+  it('손상된 JSON, 버전 누락, 잘못된 스키마를 거부한다', () => {
+    loadAppData()
+    const old = localStorage.getItem('school-clock-data')
+    expect(() => importAppData('{')).toThrow()
+    expect(() => importAppData(JSON.stringify({ exportedAt: new Date().toISOString(), data: loadAppData() }))).toThrow()
+    expect(() => importAppData(JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), data: { version: 1, settings: {}, presets: [] } }))).toThrow()
+    expect(localStorage.getItem('school-clock-data')).toBe(old)
+  })
+  it('프리셋이 없는 백업도 빈 상태로 복원한다', () => {
+    const first = loadAppData()
+    const empty = { ...first, presets: [], settings: { ...first.settings, activePresetId: null } }
+    expect(importAppData(exportAppData(empty)).presets).toEqual([])
+  })
+})
+
+describe('화면과 기기 기능', () => {
+  it('프리셋을 바꾸면 시계 화면의 현재 교시가 바로 바뀐다', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(monday(9, 0))
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    const other: SchedulePreset = { ...preset, id: 'other', name: '시험', schedules: { ...emptySchedules(), monday: [{ id: 'exam', label: '시험', type: 'class', startTime: '08:00', endTime: '10:00' }] } }
+    const data = loadAppData()
+    saveAppData({ ...data, presets: [preset, other], settings: { ...data.settings, activePresetId: preset.id, wakeLockEnabled: false } })
+    render(<App />)
+    expect(screen.getByText('1교시')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
+    fireEvent.change(screen.getByLabelText('현재 프리셋'), { target: { value: 'other' } })
+    fireEvent.click(screen.getByRole('button', { name: /시계/ }))
+    expect(screen.getByText('시험')).toBeTruthy()
+  })
+  it('화면 복귀 시 Wake Lock을 다시 요청한다', async () => {
+    const release = vi.fn().mockResolvedValue(undefined)
+    const request = vi.fn().mockImplementation(async () => ({ released: false, release }))
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } })
+    let visibility = 'visible'
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility })
+    const { unmount } = renderHook(() => useWakeLock(true))
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
+    visibility = 'hidden'; fireEvent(document, new Event('visibilitychange'))
+    visibility = 'visible'; fireEvent(document, new Event('visibilitychange'))
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2))
+    unmount()
+    Reflect.deleteProperty(navigator, 'wakeLock')
+  })
+  it('Wake Lock 미지원 환경에서도 훅을 사용할 수 있다', () => {
+    Reflect.deleteProperty(navigator, 'wakeLock')
+    const { result } = renderHook(() => useWakeLock(true))
+    expect(result.current).toBe(false)
+  })
+})
