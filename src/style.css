@@ -45,7 +45,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .clock-center { position: absolute; top: 0; bottom: 0; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; align-items: center; justify-content: center; container-type: inline-size; pointer-events: none; white-space: nowrap; }
 .clock-display { position: relative; max-width: 100%; }
 .clock-time { display: block; font-family: "Avenir Next", "Trebuchet MS", "Apple SD Gothic Neo", sans-serif; font-size: min(19vw, 45dvh, 34rem); font-size: min(21.5cqw, 50dvh, 40rem); font-weight: 750; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; letter-spacing: -0.075em; line-height: 1; }
-.meridiem { position: absolute; top: 100%; left: 0; margin-top: clamp(4px, 1dvh, 12px); color: var(--accent); font-family: "Avenir Next", "Trebuchet MS", sans-serif; font-size: min(5vw, 10dvh, 6rem); font-size: min(5cqw, 10dvh, 6rem); font-weight: 800; letter-spacing: -0.05em; }
+.meridiem { position: absolute; left: 0; bottom: 100%; margin-bottom: 4px; color: var(--accent); font-family: "Avenir Next", "Trebuchet MS", sans-serif; font-size: clamp(1.1rem, min(4.5vw, 9dvh), 5rem); font-size: clamp(1.1rem, min(4.5cqw, 9dvh), 5rem); font-weight: 800; letter-spacing: -0.05em; }
 .setup-link { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); border: 0; border-bottom: 1px solid currentColor; background: transparent; color: var(--accent); padding: 8px 2px; font-weight: 650; }
 .settings-page { display: flex; flex-direction: column; min-height: 100dvh; padding: 24px max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); }
 .page-header, .settings-content, .editor-content { width: min(100%, 720px); margin-inline: auto; }
@@ -100,7 +100,7 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent);
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (max-width: 360px) { .status-main { font-size: 1.1rem; } }
 @media (max-height: 430px) { .status { margin-top: 0; gap: 2px; } .status-main { font-size: 1.15rem; } .remaining { font-size: 1rem; } }
-@media (max-height: 430px) and (orientation: landscape) { .clock-center { top: 24px; } .clock-time { font-size: min(19vw, 46dvh); font-size: min(21cqw, 46dvh); } }
+@media (max-height: 430px) and (orientation: landscape) { .clock-center { top: 120px; } .clock-time { font-size: min(19vw, 46dvh); font-size: min(21cqw, 46dvh); } }
 @media (min-width: 640px) { .item-row { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "summary time actions"; gap: 16px; } }
 @media (max-width: 480px) { .settings-page { padding-top: 16px; } .page-header h1 { font-size: 1.5rem; } .field-grid { grid-template-columns: 1fr; } .preset-row input { max-width: none; } }
 @media (orientation: portrait) {
@@ -109,9 +109,9 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent);
   .view-landscape .status { margin-top: 0; gap: 2px; }
   .view-landscape .status-main { font-size: 1.15rem; }
   .view-landscape .remaining { font-size: 1rem; }
-  .view-landscape .clock-center { top: 24px; left: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-bottom)); }
+  .view-landscape .clock-center { top: 120px; left: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-bottom)); }
   .view-landscape .clock-time { font-size: min(21cqw, 46dvw); }
-  .view-landscape .meridiem { font-size: min(5cqw, 10dvw); }
+  .view-landscape .meridiem { font-size: clamp(1.1rem, min(4.5cqw, 9dvw), 5rem); }
   .view-landscape .setup-link { bottom: max(24px, env(safe-area-inset-left)); }
 }
 @media (orientation: landscape) {
@@ -122,6 +122,6 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent);
   .view-portrait .remaining { font-size: clamp(1.05rem, 2.6dvh, 2rem); }
   .view-portrait .clock-center { top: 0; left: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-top)); }
   .view-portrait .clock-time { font-size: min(21.5cqw, 50dvw, 40rem); }
-  .view-portrait .meridiem { font-size: min(5cqw, 10dvw, 6rem); }
+  .view-portrait .meridiem { font-size: clamp(1.1rem, min(4.5cqw, 9dvw), 5rem); }
   .view-portrait .setup-link { bottom: max(24px, env(safe-area-inset-right)); }
 }
