@@ -111,6 +111,8 @@ export default function App() {
   const persistenceRequested = useRef(false)
   const initialOrientation = useRef<'portrait' | 'landscape'>(window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait')
   const clockOrientation = data.settings.clockOrientation ?? initialOrientation.current
+  const use24HourClock = data.settings.clockFormat === '24h'
+  const displayHour = two(use24HourClock ? now.getHours() : now.getHours() % 12 || 12)
   const active = data.presets.find(preset => preset.id === data.settings.activePresetId)
   const wakeSupported = useWakeLock(data.settings.wakeLockEnabled)
 
@@ -255,10 +257,10 @@ export default function App() {
       </div>
     </header>
     <Status now={now} preset={active} showRemainingTime={data.settings.showRemainingTime} />
-    <div className="clock-center" aria-label={`현재 시각 ${now.getHours() < 12 ? '오전' : '오후'} ${two(now.getHours() % 12 || 12)}시 ${two(now.getMinutes())}분 ${two(now.getSeconds())}초`}>
+    <div className="clock-center" aria-label={`현재 시각 ${use24HourClock ? '' : `${now.getHours() < 12 ? '오전' : '오후'} `}${displayHour}시 ${two(now.getMinutes())}분 ${two(now.getSeconds())}초`}>
       <div className="clock-display">
-        <time className="clock-time" aria-hidden="true" dateTime={`${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`}>{two(now.getHours() % 12 || 12)}:{two(now.getMinutes())}:{two(now.getSeconds())}</time>
-        <span className="meridiem" aria-hidden="true">{now.getHours() < 12 ? 'AM' : 'PM'}</span>
+        <time className="clock-time" aria-hidden="true" dateTime={`${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`}>{displayHour}:{two(now.getMinutes())}:{two(now.getSeconds())}</time>
+        {!use24HourClock && <span className="meridiem" aria-hidden="true">{now.getHours() < 12 ? 'AM' : 'PM'}</span>}
       </div>
     </div>
     {!active && <button className="setup-link" type="button" onClick={addPreset}>시간표 만들기</button>}
@@ -270,7 +272,7 @@ export default function App() {
         <div className="preset-list">{data.presets.map(preset => <div className="preset-row" key={preset.id}><input aria-label={`${preset.name} 이름`} defaultValue={preset.name} maxLength={40} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = preset.name; setNotice('시간표 이름을 입력해 주세요.'); return } if (name !== preset.name) commit(current => updatePreset(current, { ...preset, name })) }} /><div className="row-actions"><button type="button" className="text-button" onClick={() => { if (selectPreset(preset.id)) setPage('editor') }}>편집</button><button type="button" className="text-button" onClick={() => clonePreset(preset)}>복제</button><button type="button" className="text-button danger" onClick={() => deletePreset(preset.id)}>삭제</button></div></div>)}</div>
         <button className="secondary" type="button" onClick={addPreset}>+ 프리셋 만들기</button>
       </section>
-      <section><h2>표시</h2><label className="setting-line">테마<select value={data.settings.theme} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, theme: event.target.value as AppData['settings']['theme'] } }))}><option value="system">시스템</option><option value="light">라이트</option><option value="dark">다크</option></select></label><label className="setting-line">남은 시간 표시<input type="checkbox" checked={data.settings.showRemainingTime} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, showRemainingTime: event.target.checked } }))} /></label></section>
+      <section><h2>표시</h2><label className="setting-line">테마<select value={data.settings.theme} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, theme: event.target.value as AppData['settings']['theme'] } }))}><option value="system">시스템</option><option value="light">라이트</option><option value="dark">다크</option></select></label><label className="setting-line">시계 표시<select value={data.settings.clockFormat ?? '12h'} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, clockFormat: event.target.value as '12h' | '24h' } }))}><option value="12h">12시간제 (AM/PM)</option><option value="24h">24시간제</option></select></label><label className="setting-line">남은 시간 표시<input type="checkbox" checked={data.settings.showRemainingTime} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, showRemainingTime: event.target.checked } }))} /></label></section>
       <section><h2>화면</h2><label className="setting-line">화면 항상 켜기<input type="checkbox" checked={data.settings.wakeLockEnabled} disabled={!wakeSupported} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, wakeLockEnabled: event.target.checked } }))} /></label>{!wakeSupported && <p className="muted">이 기기에서는 지원되지 않습니다.</p>}</section>
       <section><h2>데이터</h2><div className="button-row"><button type="button" className="secondary" onClick={backup}>설정 백업</button><button type="button" className="secondary" onClick={() => fileInput.current?.click()}>백업에서 복원</button><input ref={fileInput} className="visually-hidden" type="file" accept=".json,application/json" aria-label="백업 파일 선택" onChange={event => void restore(event.target.files?.[0])} /></div><div className="storage-line"><span>저장공간 보호: {storageStatus === 'persistent' ? '켜짐' : storageStatus === 'temporary' ? '꺼짐' : storageStatus === 'checking' ? '확인 중' : '지원되지 않음'}</span>{storageStatus === 'temporary' && typeof navigator.storage?.persist === 'function' && <button type="button" className="text-button" onClick={() => void requestPersistence(true)}>보호 요청</button>}</div></section>
     </div> : <div className="editor-content">{active ? <>

@@ -80,11 +80,15 @@ describe('로컬 저장과 백업', () => {
   })
   it('백업에 모든 설정을 담고 복원 데이터로 덮어쓸 수 있다', () => {
     const first = loadAppData()
-    const backup = exportAppData({ ...first, presets: [preset], settings: { ...first.settings, activePresetId: preset.id, theme: 'dark' } })
+    const backup = exportAppData({ ...first, presets: [preset], settings: { ...first.settings, activePresetId: preset.id, theme: 'dark', clockFormat: '24h' } })
     const restored = importAppData(backup)
     saveAppData(restored)
     expect(loadAppData().settings.theme).toBe('dark')
+    expect(loadAppData().settings.clockFormat).toBe('24h')
     expect(loadAppData().presets[0].schedules.monday).toHaveLength(3)
+    const legacy = loadAppData()
+    delete legacy.settings.clockFormat
+    expect(importAppData(exportAppData(legacy)).settings.clockFormat).toBeUndefined()
   })
   it('손상된 JSON, 버전 누락, 잘못된 스키마를 거부한다', () => {
     loadAppData()
@@ -93,6 +97,7 @@ describe('로컬 저장과 백업', () => {
     expect(() => importAppData(JSON.stringify({ exportedAt: new Date().toISOString(), data: loadAppData() }))).toThrow()
     expect(() => importAppData(JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), data: { version: 1, settings: {}, presets: [] } }))).toThrow()
     expect(() => validateAppData({ ...loadAppData(), settings: { ...loadAppData().settings, clockOrientation: 'upside-down' } })).toThrow()
+    expect(() => validateAppData({ ...loadAppData(), settings: { ...loadAppData().settings, clockFormat: '25h' } })).toThrow()
     expect(localStorage.getItem('school-clock-data')).toBe(old)
   })
   it('프리셋이 없는 백업도 빈 상태로 복원한다', () => {

@@ -24,6 +24,7 @@ export type AppData = {
     wakeLockEnabled: boolean
     showRemainingTime: boolean
     clockOrientation?: 'portrait' | 'landscape'
+    clockFormat?: '12h' | '24h'
   }
   presets: SchedulePreset[]
 }
@@ -40,7 +41,7 @@ export const defaultData = (): AppData => {
   const preset = createPreset('내 시간표')
   return {
     version: 1,
-    settings: { activePresetId: preset.id, theme: 'system', wakeLockEnabled: true, showRemainingTime: true },
+    settings: { activePresetId: preset.id, theme: 'system', wakeLockEnabled: true, showRemainingTime: true, clockFormat: '12h' },
     presets: [preset]
   }
 }
