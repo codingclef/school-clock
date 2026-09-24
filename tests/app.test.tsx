@@ -92,6 +92,7 @@ describe('로컬 저장과 백업', () => {
     expect(() => importAppData('{')).toThrow()
     expect(() => importAppData(JSON.stringify({ exportedAt: new Date().toISOString(), data: loadAppData() }))).toThrow()
     expect(() => importAppData(JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), data: { version: 1, settings: {}, presets: [] } }))).toThrow()
+    expect(() => validateAppData({ ...loadAppData(), settings: { ...loadAppData().settings, clockOrientation: 'upside-down' } })).toThrow()
     expect(localStorage.getItem('school-clock-data')).toBe(old)
   })
   it('프리셋이 없는 백업도 빈 상태로 복원한다', () => {
@@ -102,6 +103,17 @@ describe('로컬 저장과 백업', () => {
 })
 
 describe('화면과 기기 기능', () => {
+  it('버튼으로 시계 보기 방향을 바꾸고 다시 열어도 유지한다', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    const { unmount } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: '세로 보기' }))
+    expect(document.querySelector('.clock-page')?.classList.contains('view-portrait')).toBe(true)
+    expect(loadAppData().settings.clockOrientation).toBe('portrait')
+    unmount()
+    const reopened = render(<App />)
+    expect(screen.getByRole('button', { name: '가로 보기' })).toBeTruthy()
+    reopened.unmount()
+  })
   it('월요일 시간표를 여러 요일에 복사하고 기존 일정은 확인 후 덮어쓴다', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true)

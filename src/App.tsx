@@ -100,6 +100,8 @@ export default function App() {
   const [storageStatus, setStorageStatus] = useState<'checking' | 'persistent' | 'temporary' | 'unsupported'>('checking')
   const fileInput = useRef<HTMLInputElement>(null)
   const persistenceRequested = useRef(false)
+  const initialOrientation = useRef<'portrait' | 'landscape'>(window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait')
+  const clockOrientation = data.settings.clockOrientation ?? initialOrientation.current
   const active = data.presets.find(preset => preset.id === data.settings.activePresetId)
   const wakeSupported = useWakeLock(data.settings.wakeLockEnabled)
 
@@ -217,10 +219,12 @@ export default function App() {
       if (fileInput.current) fileInput.current.value = ''
     }
   }
-  return page === 'clock' ? <main className="clock-page">
+  return page === 'clock' ? <main className={`clock-page view-${clockOrientation}`}>
     <header className="clock-header">
       <div className="date">{now.getFullYear()}년 {now.getMonth() + 1}월 {now.getDate()}일 ({['일', '월', '화', '수', '목', '금', '토'][now.getDay()]})</div>
+      <div className="clock-controls"><button className="view-button" type="button" aria-label={clockOrientation === 'portrait' ? '가로 보기' : '세로 보기'} onClick={() => commit(current => ({ ...current, settings: { ...current.settings, clockOrientation: clockOrientation === 'portrait' ? 'landscape' : 'portrait' } }))}>{clockOrientation === 'portrait' ? '가로' : '세로'}</button>
       <button className="icon-button" type="button" aria-label="설정 열기" onClick={() => { requestPersistenceOnce(); setPage('settings') }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l-1.86 1.86a1.7 1.7 0 0 0-1.88-.34l-1.16.48a1.7 1.7 0 0 0-1.04 1.56v.06h-2.6v-.06a1.7 1.7 0 0 0-1.04-1.56L9 18.4a1.7 1.7 0 0 0-1.88.34l-1.86-1.86A1.7 1.7 0 0 0 5.6 15l-.48-1.16A1.7 1.7 0 0 0 3.56 12.8H3.5v-2.6h.06a1.7 1.7 0 0 0 1.56-1.04L5.6 8a1.7 1.7 0 0 0-.34-1.88l1.86-1.86A1.7 1.7 0 0 0 9 4.6l1.16-.48A1.7 1.7 0 0 0 11.2 2.56V2.5h2.6v.06a1.7 1.7 0 0 0 1.04 1.56L16 4.6a1.7 1.7 0 0 0 1.88-.34l1.86 1.86A1.7 1.7 0 0 0 19.4 8l.48 1.16a1.7 1.7 0 0 0 1.56 1.04h.06v2.6h-.06a1.7 1.7 0 0 0-1.56 1.04z"/></svg></button>
+      </div>
     </header>
     <Status now={now} preset={active} showRemainingTime={data.settings.showRemainingTime} />
     <div className="clock-center" aria-label={`현재 시각 ${now.getHours() < 12 ? '오전' : '오후'} ${two(now.getHours() % 12 || 12)}시 ${two(now.getMinutes())}분 ${two(now.getSeconds())}초`}>

@@ -23,6 +23,7 @@ export type AppData = {
     theme: 'light' | 'dark' | 'system'
     wakeLockEnabled: boolean
     showRemainingTime: boolean
+    clockOrientation?: 'portrait' | 'landscape'
   }
   presets: SchedulePreset[]
 }

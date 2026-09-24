@@ -9,7 +9,8 @@ export function validateAppData(value: unknown): AppData {
   const settings = value.settings
   if (!(settings.activePresetId === null || typeof settings.activePresetId === 'string') ||
       typeof settings.theme !== 'string' || !['light', 'dark', 'system'].includes(settings.theme) ||
-      typeof settings.wakeLockEnabled !== 'boolean' || typeof settings.showRemainingTime !== 'boolean') throw new Error('설정이 올바르지 않습니다.')
+      typeof settings.wakeLockEnabled !== 'boolean' || typeof settings.showRemainingTime !== 'boolean' ||
+      (settings.clockOrientation !== undefined && !['portrait', 'landscape'].includes(settings.clockOrientation as string))) throw new Error('설정이 올바르지 않습니다.')
   const ids = new Set<string>()
   for (const preset of value.presets as unknown[]) {
     if (!object(preset) || typeof preset.id !== 'string' || !preset.id || typeof preset.name !== 'string' || !preset.name.trim() || !object(preset.schedules) || ids.has(preset.id)) throw new Error('시간표 정보가 올바르지 않습니다.')

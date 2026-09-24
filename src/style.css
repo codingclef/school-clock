@@ -29,8 +29,10 @@ body { background: var(--background); color: var(--ink); }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.clock-page { position: relative; width: 100%; min-height: 100dvh; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); overflow: hidden; }
+.clock-page { position: relative; width: 100%; min-height: 100dvh; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); overflow: hidden; background: var(--background); }
 .clock-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.clock-controls { display: flex; align-items: center; gap: 4px; }
+.view-button { min-width: 44px; min-height: 44px; padding: 6px; border: 1px solid var(--rule); border-radius: 8px; background: transparent; color: var(--accent); font-weight: 700; }
 .date { color: var(--muted); font-size: clamp(1.1rem, 2.5vw, 2rem); font-weight: 600; white-space: nowrap; }
 .icon-button { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
 .icon-button svg { width: 21px; height: 21px; }
@@ -101,3 +103,25 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent);
 @media (max-height: 430px) and (orientation: landscape) { .clock-center { top: 24px; } .clock-time { font-size: min(19vw, 46dvh); font-size: min(21cqw, 46dvh); } }
 @media (min-width: 640px) { .item-row { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "summary time actions"; gap: 16px; } }
 @media (max-width: 480px) { .settings-page { padding-top: 16px; } .page-header h1 { font-size: 1.5rem; } .field-grid { grid-template-columns: 1fr; } .preset-row input { max-width: none; } }
+@media (orientation: portrait) {
+  .view-landscape { position: fixed; top: 0; left: 100dvw; width: 100dvh; height: 100dvw; min-height: 0; transform-origin: top left; transform: rotate(90deg); padding: max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-top)); }
+  .view-landscape .date { font-size: clamp(1.1rem, 2.5dvh, 2rem); }
+  .view-landscape .status { margin-top: 0; gap: 2px; }
+  .view-landscape .status-main { font-size: 1.15rem; }
+  .view-landscape .remaining { font-size: 1rem; }
+  .view-landscape .clock-center { top: 24px; left: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-bottom)); }
+  .view-landscape .clock-time { font-size: min(21cqw, 46dvw); }
+  .view-landscape .meridiem { font-size: min(5cqw, 10dvw); }
+  .view-landscape .setup-link { bottom: max(24px, env(safe-area-inset-left)); }
+}
+@media (orientation: landscape) {
+  .view-portrait { position: fixed; top: 100dvh; left: 0; width: 100dvh; height: 100dvw; min-height: 0; transform-origin: top left; transform: rotate(-90deg); padding: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)); }
+  .view-portrait .date { font-size: clamp(1.1rem, 2.5dvh, 2rem); }
+  .view-portrait .status { margin-top: clamp(8px, 3dvw, 32px); gap: 8px; }
+  .view-portrait .status-main { font-size: clamp(1.2rem, 3.5dvh, 2.4rem); }
+  .view-portrait .remaining { font-size: clamp(1.05rem, 2.6dvh, 2rem); }
+  .view-portrait .clock-center { top: 0; left: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-top)); }
+  .view-portrait .clock-time { font-size: min(21.5cqw, 50dvw, 40rem); }
+  .view-portrait .meridiem { font-size: min(5cqw, 10dvw, 6rem); }
+  .view-portrait .setup-link { bottom: max(24px, env(safe-area-inset-right)); }
+}
