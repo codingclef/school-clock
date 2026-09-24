@@ -93,11 +93,16 @@ export default function App() {
   const [data, setData] = useState<AppData>(loadAppData)
   const [page, setPage] = useState<Page>('clock')
   const [day, setDay] = useState<Weekday>('monday')
+  const [copyOpen, setCopyOpen] = useState(false)
+  const [copyTargets, setCopyTargets] = useState<Weekday[]>([])
   const [notice, setNotice] = useState('')
   const [storageStatus, setStorageStatus] = useState<'checking' | 'persistent' | 'temporary' | 'unsupported'>('checking')
   const fileInput = useRef<HTMLInputElement>(null)
+  const persistenceRequested = useRef(false)
   const active = data.presets.find(preset => preset.id === data.settings.activePresetId)
   const wakeSupported = useWakeLock(data.settings.wakeLockEnabled)
+
+  useEffect(() => { setCopyOpen(false); setCopyTargets([]) }, [active?.id, day])
 
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)')
@@ -113,8 +118,27 @@ export default function App() {
 
   useEffect(() => {
     if (!navigator.storage?.persisted) return setStorageStatus('unsupported')
-    navigator.storage.persisted().then(value => setStorageStatus(value ? 'persistent' : 'temporary')).catch(() => setStorageStatus('unsupported'))
+    navigator.storage.persisted().then(value => { if (!persistenceRequested.current) setStorageStatus(value ? 'persistent' : 'temporary') }).catch(() => { if (!persistenceRequested.current) setStorageStatus('unsupported') })
   }, [])
+
+  const requestPersistence = async (manual = false) => {
+    persistenceRequested.current = true
+    try {
+      const granted = await navigator.storage.persist()
+      setStorageStatus(granted ? 'persistent' : 'temporary')
+      if (manual) setNotice(granted ? '저장공간 보호가 켜졌습니다.' : '브라우저가 저장공간 보호 요청을 허용하지 않았습니다.')
+    } catch {
+      if (manual) setNotice('저장공간 보호를 요청할 수 없습니다.')
+    }
+  }
+  const requestPersistenceOnce = () => {
+    if (!navigator.storage?.persist || storageStatus === 'persistent') return
+    try {
+      if (localStorage.getItem('school-clock-persistence-requested')) return
+      localStorage.setItem('school-clock-persistence-requested', '1')
+    } catch { return }
+    void requestPersistence()
+  }
 
   const commit = (change: (current: AppData) => AppData) => {
     try {
@@ -122,6 +146,7 @@ export default function App() {
       saveAppData(next)
       setData(next)
       setNotice('')
+      requestPersistenceOnce()
       return true
     } catch {
       setNotice('저장할 수 없습니다. 기기 저장공간을 확인해 주세요.')
@@ -155,6 +180,18 @@ export default function App() {
     const preset = { ...active, schedules: { ...active.schedules, [day]: active.schedules[day].filter(item => item.id !== id) } }
     commit(current => updatePreset(current, preset))
   }
+  const copyDay = () => {
+    if (!active || !copyTargets.length || !active.schedules[day].length) return
+    const occupied = copyTargets.filter(target => active.schedules[target].length)
+    if (occupied.length && !confirm(`${occupied.map(target => weekdayNames[weekdays.indexOf(target)]).join('·')}요일의 기존 시간표를 덮어쓸까요?`)) return
+    const schedules = { ...active.schedules }
+    for (const target of copyTargets) schedules[target] = active.schedules[day].map(item => ({ ...item, id: crypto.randomUUID() }))
+    if (commit(current => updatePreset(current, { ...active, schedules }))) {
+      setCopyOpen(false)
+      setCopyTargets([])
+      setNotice(`${weekdayNames[weekdays.indexOf(day)]}요일 시간표를 ${copyTargets.map(target => weekdayNames[weekdays.indexOf(target)]).join('·')}요일에 복사했습니다.`)
+    }
+  }
   const backup = () => {
     const blob = new Blob([exportAppData(data)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
@@ -179,20 +216,10 @@ export default function App() {
       if (fileInput.current) fileInput.current.value = ''
     }
   }
-  const requestPersistence = async () => {
-    try {
-      const granted = await navigator.storage.persist()
-      setStorageStatus(granted ? 'persistent' : 'temporary')
-      setNotice(granted ? '저장공간 보호가 켜졌습니다.' : '브라우저가 저장공간 보호 요청을 허용하지 않았습니다.')
-    } catch {
-      setNotice('저장공간 보호를 요청할 수 없습니다.')
-    }
-  }
-
   return page === 'clock' ? <main className="clock-page">
     <header className="clock-header">
       <div className="date">{now.getFullYear()}년 {now.getMonth() + 1}월 {now.getDate()}일 ({['일', '월', '화', '수', '목', '금', '토'][now.getDay()]})</div>
-      <button className="icon-button" type="button" aria-label="설정 열기" onClick={() => setPage('settings')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l-1.86 1.86a1.7 1.7 0 0 0-1.88-.34l-1.16.48a1.7 1.7 0 0 0-1.04 1.56v.06h-2.6v-.06a1.7 1.7 0 0 0-1.04-1.56L9 18.4a1.7 1.7 0 0 0-1.88.34l-1.86-1.86A1.7 1.7 0 0 0 5.6 15l-.48-1.16A1.7 1.7 0 0 0 3.56 12.8H3.5v-2.6h.06a1.7 1.7 0 0 0 1.56-1.04L5.6 8a1.7 1.7 0 0 0-.34-1.88l1.86-1.86A1.7 1.7 0 0 0 9 4.6l1.16-.48A1.7 1.7 0 0 0 11.2 2.56V2.5h2.6v.06a1.7 1.7 0 0 0 1.04 1.56L16 4.6a1.7 1.7 0 0 0 1.88-.34l1.86 1.86A1.7 1.7 0 0 0 19.4 8l.48 1.16a1.7 1.7 0 0 0 1.56 1.04h.06v2.6h-.06a1.7 1.7 0 0 0-1.56 1.04z"/></svg></button>
+      <button className="icon-button" type="button" aria-label="설정 열기" onClick={() => { requestPersistenceOnce(); setPage('settings') }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l-1.86 1.86a1.7 1.7 0 0 0-1.88-.34l-1.16.48a1.7 1.7 0 0 0-1.04 1.56v.06h-2.6v-.06a1.7 1.7 0 0 0-1.04-1.56L9 18.4a1.7 1.7 0 0 0-1.88.34l-1.86-1.86A1.7 1.7 0 0 0 5.6 15l-.48-1.16A1.7 1.7 0 0 0 3.56 12.8H3.5v-2.6h.06a1.7 1.7 0 0 0 1.56-1.04L5.6 8a1.7 1.7 0 0 0-.34-1.88l1.86-1.86A1.7 1.7 0 0 0 9 4.6l1.16-.48A1.7 1.7 0 0 0 11.2 2.56V2.5h2.6v.06a1.7 1.7 0 0 0 1.04 1.56L16 4.6a1.7 1.7 0 0 0 1.88-.34l1.86 1.86A1.7 1.7 0 0 0 19.4 8l.48 1.16a1.7 1.7 0 0 0 1.56 1.04h.06v2.6h-.06a1.7 1.7 0 0 0-1.56 1.04z"/></svg></button>
     </header>
     <Status now={now} preset={active} showRemainingTime={data.settings.showRemainingTime} />
     <div className="clock-center" aria-label={`현재 시각 ${now.getHours() < 12 ? '오전' : '오후'} ${two(now.getHours() % 12 || 12)}시 ${two(now.getMinutes())}분 ${two(now.getSeconds())}초`}>
@@ -210,7 +237,13 @@ export default function App() {
       </section>
       <section><h2>표시</h2><label className="setting-line">테마<select value={data.settings.theme} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, theme: event.target.value as AppData['settings']['theme'] } }))}><option value="system">시스템</option><option value="light">라이트</option><option value="dark">다크</option></select></label><label className="setting-line">남은 시간 표시<input type="checkbox" checked={data.settings.showRemainingTime} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, showRemainingTime: event.target.checked } }))} /></label></section>
       <section><h2>화면</h2><label className="setting-line">화면 항상 켜기<input type="checkbox" checked={data.settings.wakeLockEnabled} disabled={!wakeSupported} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, wakeLockEnabled: event.target.checked } }))} /></label>{!wakeSupported && <p className="muted">이 기기에서는 지원되지 않습니다.</p>}</section>
-      <section><h2>데이터</h2><div className="button-row"><button type="button" className="secondary" onClick={backup}>설정 백업</button><button type="button" className="secondary" onClick={() => fileInput.current?.click()}>백업에서 복원</button><input ref={fileInput} className="visually-hidden" type="file" accept=".json,application/json" aria-label="백업 파일 선택" onChange={event => void restore(event.target.files?.[0])} /></div><div className="storage-line"><span>저장공간 보호: {storageStatus === 'persistent' ? '켜짐' : storageStatus === 'temporary' ? '꺼짐' : storageStatus === 'checking' ? '확인 중' : '지원되지 않음'}</span>{storageStatus === 'temporary' && typeof navigator.storage?.persist === 'function' && <button type="button" className="text-button" onClick={() => void requestPersistence()}>보호 요청</button>}</div></section>
-    </div> : <div className="editor-content">{active ? <><label className="editor-preset">프리셋<select value={active.id} onChange={event => selectPreset(event.target.value)}>{data.presets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label><div className="day-tabs" role="group" aria-label="요일 선택">{weekdays.map((key, index) => <button aria-pressed={day === key} key={key} type="button" className={day === key ? 'selected' : ''} onClick={() => setDay(key)}>{weekdayNames[index]}</button>)}</div><h2>{weekdayNames[weekdays.indexOf(day)]}요일</h2><ItemEditor preset={active} day={day} onSave={saveItem} onDelete={deleteItem} /></> : <><p>선택된 시간표가 없습니다.</p><button className="primary" type="button" onClick={addPreset}>시간표 만들기</button></>}</div>}
+      <section><h2>데이터</h2><div className="button-row"><button type="button" className="secondary" onClick={backup}>설정 백업</button><button type="button" className="secondary" onClick={() => fileInput.current?.click()}>백업에서 복원</button><input ref={fileInput} className="visually-hidden" type="file" accept=".json,application/json" aria-label="백업 파일 선택" onChange={event => void restore(event.target.files?.[0])} /></div><div className="storage-line"><span>저장공간 보호: {storageStatus === 'persistent' ? '켜짐' : storageStatus === 'temporary' ? '꺼짐' : storageStatus === 'checking' ? '확인 중' : '지원되지 않음'}</span>{storageStatus === 'temporary' && typeof navigator.storage?.persist === 'function' && <button type="button" className="text-button" onClick={() => void requestPersistence(true)}>보호 요청</button>}</div></section>
+    </div> : <div className="editor-content">{active ? <>
+      <label className="editor-preset">프리셋<select value={active.id} onChange={event => selectPreset(event.target.value)}>{data.presets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
+      <div className="day-tabs" role="group" aria-label="요일 선택">{weekdays.map((key, index) => <button aria-pressed={day === key} key={key} type="button" className={day === key ? 'selected' : ''} onClick={() => setDay(key)}>{weekdayNames[index]}</button>)}</div>
+      <div className="day-heading"><h2>{weekdayNames[weekdays.indexOf(day)]}요일</h2><button type="button" className="text-button" disabled={!active.schedules[day].length} onClick={() => setCopyOpen(!copyOpen)}>이 요일 복사</button></div>
+      {copyOpen && <div className="copy-panel"><strong>복사할 요일</strong><div className="copy-days">{weekdays.filter(target => target !== day).map(target => <label key={target}><input type="checkbox" checked={copyTargets.includes(target)} onChange={event => setCopyTargets(event.target.checked ? [...copyTargets, target] : copyTargets.filter(current => current !== target))} />{weekdayNames[weekdays.indexOf(target)]}요일</label>)}</div><p className="muted">선택한 요일의 기존 시간표는 덮어씁니다.</p><div className="button-row"><button className="primary" type="button" disabled={!copyTargets.length} onClick={copyDay}>복사하기</button><button className="secondary" type="button" onClick={() => setCopyOpen(false)}>취소</button></div></div>}
+      <ItemEditor preset={active} day={day} onSave={saveItem} onDelete={deleteItem} />
+    </> : <><p>선택된 시간표가 없습니다.</p><button className="primary" type="button" onClick={addPreset}>시간표 만들기</button></>}</div>}
   </main>
 }

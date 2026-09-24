@@ -101,6 +101,47 @@ describe('로컬 저장과 백업', () => {
 })
 
 describe('화면과 기기 기능', () => {
+  it('월요일 시간표를 여러 요일에 복사하고 기존 일정은 확인 후 덮어쓴다', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true)
+    vi.stubGlobal('confirm', confirm)
+    const data = loadAppData()
+    const source = { ...preset, schedules: { ...preset.schedules, tuesday: [{ id: 'old', label: '기존', type: 'class' as const, startTime: '12:00', endTime: '13:00' }] } }
+    saveAppData({ ...data, presets: [source], settings: { ...data.settings, activePresetId: source.id, wakeLockEnabled: false } })
+    const { unmount } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
+    fireEvent.click(screen.getByRole('button', { name: '편집' }))
+    fireEvent.click(screen.getByRole('button', { name: '이 요일 복사' }))
+    for (const target of ['화요일', '목요일', '금요일']) fireEvent.click(screen.getByLabelText(target))
+    fireEvent.click(screen.getByRole('button', { name: '복사하기' }))
+    expect(loadAppData().presets[0].schedules.tuesday[0].label).toBe('기존')
+    fireEvent.click(screen.getByRole('button', { name: '복사하기' }))
+    const schedules = loadAppData().presets[0].schedules
+    for (const target of [schedules.tuesday, schedules.thursday, schedules.friday]) {
+      expect(target.map(item => item.label)).toEqual(schedules.monday.map(item => item.label))
+      expect(target[0].id).not.toBe(schedules.monday[0].id)
+    }
+    expect(new Set([schedules.tuesday[0].id, schedules.thursday[0].id, schedules.friday[0].id]).size).toBe(3)
+    expect(confirm).toHaveBeenCalledTimes(2)
+    unmount()
+  })
+  it('설정 진입 시 저장공간 보호를 한 번 자동 요청하고 거부 시 수동 재요청한다', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    const persist = vi.fn().mockResolvedValue(false)
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { persisted: vi.fn().mockResolvedValue(false), persist } })
+    const { unmount } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
+    await waitFor(() => expect(persist).toHaveBeenCalledTimes(1))
+    expect(localStorage.getItem('school-clock-persistence-requested')).toBe('1')
+    fireEvent.click(screen.getByRole('button', { name: /시계/ }))
+    fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
+    expect(persist).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.getByRole('button', { name: '보호 요청' })).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: '보호 요청' }))
+    await waitFor(() => expect(persist).toHaveBeenCalledTimes(2))
+    unmount()
+    Reflect.deleteProperty(navigator, 'storage')
+  })
   it('프리셋을 바꾸면 시계 화면의 현재 교시가 바로 바뀐다', () => {
     vi.useFakeTimers()
     vi.setSystemTime(monday(9, 0))
