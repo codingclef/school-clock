@@ -5,6 +5,7 @@ import { useWakeLock } from '../src/hooks'
 import { getScheduleState } from '../src/schedule'
 import { exportAppData, importAppData, loadAppData, saveAppData, validateAppData } from '../src/storage'
 import { emptySchedules, type SchedulePreset } from '../src/types'
+import { version } from '../package.json'
 
 const monday = (hour: number, minute: number, second = 0) => new Date(2026, 8, 21, hour, minute, second)
 const preset: SchedulePreset = {
@@ -152,6 +153,7 @@ describe('화면과 기기 기능', () => {
     render(<App />)
     expect(screen.getByText('1교시')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
+    expect(screen.getByText(`버전 ${version} · 빌드 test`)).toBeTruthy()
     fireEvent.change(screen.getByLabelText('현재 프리셋'), { target: { value: 'other' } })
     fireEvent.click(screen.getByRole('button', { name: /시계/ }))
     expect(screen.getByText('시험')).toBeTruthy()

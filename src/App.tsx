@@ -3,6 +3,7 @@ import { useClock, useWakeLock } from './hooks'
 import { formatDuration, getScheduleState, sortItems, validateItems } from './schedule'
 import { exportAppData, importAppData, loadAppData, saveAppData, updatePreset } from './storage'
 import { createPreset, weekdayNames, weekdays, type AppData, type ScheduleItem, type SchedulePreset, type Weekday } from './types'
+import { version } from '../package.json'
 
 type Page = 'clock' | 'settings' | 'editor'
 const two = (value: number) => String(value).padStart(2, '0')
@@ -245,5 +246,6 @@ export default function App() {
       {copyOpen && <div className="copy-panel"><strong>복사할 요일</strong><div className="copy-days">{weekdays.filter(target => target !== day).map(target => <label key={target}><input type="checkbox" checked={copyTargets.includes(target)} onChange={event => setCopyTargets(event.target.checked ? [...copyTargets, target] : copyTargets.filter(current => current !== target))} />{weekdayNames[weekdays.indexOf(target)]}요일</label>)}</div><p className="muted">선택한 요일의 기존 시간표는 덮어씁니다.</p><div className="button-row"><button className="primary" type="button" disabled={!copyTargets.length} onClick={copyDay}>복사하기</button><button className="secondary" type="button" onClick={() => setCopyOpen(false)}>취소</button></div></div>}
       <ItemEditor preset={active} day={day} onSave={saveItem} onDelete={deleteItem} />
     </> : <><p>선택된 시간표가 없습니다.</p><button className="primary" type="button" onClick={addPreset}>시간표 만들기</button></>}</div>}
+    {page === 'settings' && <footer className="app-version">버전 {version} · 빌드 {__BUILD_TIME__}</footer>}
   </main>
 }
