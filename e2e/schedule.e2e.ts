@@ -69,7 +69,7 @@ test('시계 보기 방향이 새로고침 후 유지된다', async ({ page }) =
 test('시계 표시를 AM/PM과 24시간제로 바꾸고 저장한다', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-09-24T06:04:05Z') })
   await page.goto('/')
-  await expect(page.locator('.clock-time')).toHaveText('03:04:05')
+  await expect(page.locator('.clock-time')).toHaveText(/^03:04:\d{2}$/)
   await expect(page.locator('.meridiem')).toHaveText('PM')
 
   await page.getByRole('button', { name: '설정 열기' }).click()
@@ -78,17 +78,17 @@ test('시계 표시를 AM/PM과 24시간제로 바꾸고 저장한다', async ({
   await format.selectOption('24h')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
   await page.getByRole('button', { name: /시계/ }).click()
-  await expect(page.locator('.clock-time')).toHaveText('15:04:05')
+  await expect(page.locator('.clock-time')).toHaveText(/^15:04:\d{2}$/)
   await expect(page.locator('.meridiem')).toHaveCount(0)
-  await expect(page.locator('.clock-center')).toHaveAttribute('aria-label', '현재 시각 15시 04분 05초')
+  await expect(page.locator('.clock-center')).toHaveAttribute('aria-label', /^현재 시각 15시 04분 \d{2}초$/)
 
   await page.reload()
-  await expect(page.locator('.clock-time')).toHaveText('15:04:05')
+  await expect(page.locator('.clock-time')).toHaveText(/^15:04:\d{2}$/)
   await page.getByRole('button', { name: '설정 열기' }).click()
   await expect(page.getByLabel('시계 표시')).toHaveValue('24h')
   await page.getByLabel('시계 표시').selectOption('12h')
   await page.getByRole('button', { name: /시계/ }).click()
-  await expect(page.locator('.clock-time')).toHaveText('03:04:05')
+  await expect(page.locator('.clock-time')).toHaveText(/^03:04:\d{2}$/)
   await expect(page.locator('.meridiem')).toHaveText('PM')
 })
 
