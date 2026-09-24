@@ -90,3 +90,35 @@ test('가로 시계에서 수업 정보와 카운트다운이 크게 보이고 �
     expect(metrics.noOverlap).toBe(true)
   }
 })
+
+test('위아래 버튼으로 항목을 옮겨도 시간 칸과 저장 내용이 유지된다', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('school-clock-data')!)
+    data.presets[0].schedules.monday = [
+      { id: 'first', label: '1교시', type: 'class', startTime: '09:00', endTime: '09:50' },
+      { id: 'lunch', label: '점심', type: 'break', startTime: '09:51', endTime: '10:10' },
+      { id: 'second', label: '2교시', type: 'class', startTime: '10:11', endTime: '11:00' }
+    ]
+    localStorage.setItem('school-clock-data', JSON.stringify(data))
+  })
+  await page.reload()
+  await page.getByRole('button', { name: '설정 열기' }).click()
+  await page.getByRole('button', { name: '편집' }).click()
+  await page.getByRole('button', { name: '순서 변경', exact: true }).click()
+  await expect(page.getByRole('button', { name: '1교시 위로 이동' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: '2교시 아래로 이동' })).toBeDisabled()
+  await page.getByRole('button', { name: '점심 아래로 이동' }).click()
+  await expect(page.locator('.item-row strong')).toHaveText(['1교시', '2교시', '점심'])
+  await expect(page.locator('.item-row time')).toHaveText(['09:00–09:50', '09:51–10:10', '10:11–11:00'])
+  await page.getByRole('button', { name: '2교시 위로 이동' }).click()
+  await expect(page.locator('.item-row strong')).toHaveText(['2교시', '1교시', '점심'])
+  await expect(page.locator('.item-row time')).toHaveText(['09:00–09:50', '09:51–10:10', '10:11–11:00'])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+  await page.getByRole('button', { name: '순서 변경 완료' }).click()
+  await expect(page.getByRole('button', { name: '2교시 수정' })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: '설정 열기' }).click()
+  await page.getByRole('button', { name: '편집' }).click()
+  await expect(page.locator('.item-row strong')).toHaveText(['2교시', '1교시', '점심'])
+})

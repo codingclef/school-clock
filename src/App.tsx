@@ -38,13 +38,15 @@ function Status({ now, preset, showRemainingTime }: { now: Date; preset?: Schedu
   </div>
 }
 
-function ItemEditor({ preset, day, onSave, onDelete }: {
+function ItemEditor({ preset, day, onSave, onDelete, onMove }: {
   preset: SchedulePreset
   day: Weekday
   onSave: (item: ScheduleItem) => boolean
   onDelete: (id: string) => void
+  onMove: (id: string, direction: -1 | 1) => void
 }) {
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [reordering, setReordering] = useState(false)
   const [draft, setDraft] = useState<Omit<ScheduleItem, 'id'>>({ label: '', type: 'class', startTime: '', endTime: '' })
   const [error, setError] = useState('')
   const items = sortItems(preset.schedules[day])
@@ -53,7 +55,7 @@ function ItemEditor({ preset, day, onSave, onDelete }: {
     setDraft({ label: '', type: 'class', startTime: '', endTime: '' })
     setError('')
   }
-  useEffect(reset, [preset.id, day])
+  useEffect(() => { reset(); setReordering(false) }, [preset.id, day])
   const submit = (event: FormEvent) => {
     event.preventDefault()
     const item = { ...draft, label: draft.label.trim(), id: editingId ?? crypto.randomUUID() }
@@ -64,18 +66,25 @@ function ItemEditor({ preset, day, onSave, onDelete }: {
     else setError('저장할 수 없습니다. 기기 저장공간을 확인해 주세요.')
   }
   return <>
+    {items.length > 1 && <div className="item-order-toolbar"><button type="button" className="text-button" aria-pressed={reordering} onClick={() => { reset(); setReordering(!reordering) }}>{reordering ? '순서 변경 완료' : '순서 변경'}</button></div>}
+    {reordering && <p className="order-hint">시간 칸은 그대로 두고 항목 이름과 종류를 이동합니다.</p>}
     <div className="item-list">
       {items.length === 0 && <p className="muted">등록된 항목이 없습니다. 첫 수업을 추가해 주세요.</p>}
-      {items.map(item => <div className="item-row" key={item.id}>
+      {items.map((item, index) => <div className="item-row" key={item.id}>
         <div className="item-summary"><strong title={item.label}>{item.label}</strong><span className="item-type">{item.type === 'break' ? '쉬는 시간' : '수업/활동'}</span></div>
         <time>{item.startTime}–{item.endTime}</time>
         <div className="row-actions">
-          <button type="button" className="item-action" aria-label={`${item.label} 수정`} title="수정" onClick={() => { setEditingId(item.id); setDraft({ label: item.label, type: item.type, startTime: item.startTime, endTime: item.endTime }); setError('') }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4z"/></svg></button>
-          <button type="button" className="item-action danger" aria-label={`${item.label} 삭제`} title="삭제" onClick={() => onDelete(item.id)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg></button>
+          {reordering ? <>
+            <button type="button" className="item-action move-action" aria-label={`${item.label} 위로 이동`} title="위로 이동" disabled={index === 0} onClick={() => onMove(item.id, -1)}>↑</button>
+            <button type="button" className="item-action move-action" aria-label={`${item.label} 아래로 이동`} title="아래로 이동" disabled={index === items.length - 1} onClick={() => onMove(item.id, 1)}>↓</button>
+          </> : <>
+            <button type="button" className="item-action" aria-label={`${item.label} 수정`} title="수정" onClick={() => { setEditingId(item.id); setDraft({ label: item.label, type: item.type, startTime: item.startTime, endTime: item.endTime }); setError('') }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4z"/></svg></button>
+            <button type="button" className="item-action danger" aria-label={`${item.label} 삭제`} title="삭제" onClick={() => onDelete(item.id)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg></button>
+          </>}
         </div>
       </div>)}
     </div>
-    <form className="item-form" onSubmit={submit}>
+    {!reordering && <form className="item-form" onSubmit={submit}>
       <h3>{editingId ? '항목 수정' : '항목 추가'}</h3>
       <div className="field-grid">
         <label>이름<input value={draft.label} onChange={event => setDraft({ ...draft, label: event.target.value })} placeholder="예: 1교시, 점심시간" required maxLength={40} /></label>
@@ -85,7 +94,7 @@ function ItemEditor({ preset, day, onSave, onDelete }: {
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions"><button className="primary" type="submit">{editingId ? '변경 저장' : '항목 추가'}</button>{editingId && <button type="button" onClick={reset}>취소</button>}</div>
-    </form>
+    </form>}
   </>
 }
 
@@ -183,6 +192,20 @@ export default function App() {
     const preset = { ...active, schedules: { ...active.schedules, [day]: active.schedules[day].filter(item => item.id !== id) } }
     commit(current => updatePreset(current, preset))
   }
+  const moveItem = (id: string, direction: -1 | 1) => {
+    if (!active) return
+    const items = sortItems(active.schedules[day])
+    const index = items.findIndex(item => item.id === id)
+    const selected = items[index]
+    const neighbor = items[index + direction]
+    if (!selected || !neighbor) return
+    const moved = items.map(item => item.id === selected.id
+      ? { ...item, startTime: neighbor.startTime, endTime: neighbor.endTime }
+      : item.id === neighbor.id
+        ? { ...item, startTime: selected.startTime, endTime: selected.endTime }
+        : item)
+    commit(current => updatePreset(current, { ...active, schedules: { ...active.schedules, [day]: sortItems(moved) } }))
+  }
   const copyDay = () => {
     if (!active || !copyTargets.length || !active.schedules[day].length) return
     const occupied = copyTargets.filter(target => active.schedules[target].length)
@@ -250,7 +273,7 @@ export default function App() {
       <div className="day-tabs" role="group" aria-label="요일 선택">{weekdays.map((key, index) => <button aria-pressed={day === key} key={key} type="button" className={day === key ? 'selected' : ''} onClick={() => setDay(key)}>{weekdayNames[index]}</button>)}</div>
       <div className="day-heading"><h2>{weekdayNames[weekdays.indexOf(day)]}요일</h2><button type="button" className="text-button" disabled={!active.schedules[day].length} onClick={() => setCopyOpen(!copyOpen)}>이 요일 복사</button></div>
       {copyOpen && <div className="copy-panel"><strong>복사할 요일</strong><div className="copy-days">{weekdays.filter(target => target !== day).map(target => <label key={target}><input type="checkbox" checked={copyTargets.includes(target)} onChange={event => setCopyTargets(event.target.checked ? [...copyTargets, target] : copyTargets.filter(current => current !== target))} />{weekdayNames[weekdays.indexOf(target)]}요일</label>)}</div><p className="muted">선택한 요일의 기존 시간표는 덮어씁니다.</p><div className="button-row"><button className="primary" type="button" disabled={!copyTargets.length} onClick={copyDay}>복사하기</button><button className="secondary" type="button" onClick={() => setCopyOpen(false)}>취소</button></div></div>}
-      <ItemEditor preset={active} day={day} onSave={saveItem} onDelete={deleteItem} />
+      <ItemEditor preset={active} day={day} onSave={saveItem} onDelete={deleteItem} onMove={moveItem} />
     </> : <><p>선택된 시간표가 없습니다.</p><button className="primary" type="button" onClick={addPreset}>시간표 만들기</button></>}</div>}
     {page === 'settings' && <footer className="app-version">버전 {version} · 빌드 {__BUILD_TIME__}</footer>}
   </main>
