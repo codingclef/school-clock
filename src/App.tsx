@@ -7,7 +7,7 @@ import { presetForDate } from './planner'
 import SchoolPlanner from './SchoolPlanner'
 import { version } from '../package.json'
 
-type Page = 'clock' | 'settings' | 'editor'
+type Page = 'clock' | 'settings' | 'school' | 'editor'
 const two = (value: number) => String(value).padStart(2, '0')
 
 function Status({ now, preset, showRemainingTime }: { now: Date; preset?: SchedulePreset; showRemainingTime: boolean }) {
@@ -178,15 +178,15 @@ export default function App() {
     const next = createSchool()
     const preset = createPreset('새 시간표', next.id)
     next.defaultDays = Object.fromEntries(weekdays.map(key => [key, preset.id])) as School['defaultDays']
-    commit(current => ({ ...current, schools: [...current.schools, next], presets: [...current.presets, preset], settings: { ...current.settings, activeSchoolId: next.id, activePresetId: preset.id } }))
+    if (commit(current => ({ ...current, schools: [...current.schools, next], presets: [...current.presets, preset], settings: { ...current.settings, activeSchoolId: next.id, activePresetId: preset.id } }))) setPage('school')
   }
   const deleteSchool = () => {
     if (!school || data.schools.length < 2 || !confirm(`${school.name}와 그 안의 시간표를 모두 삭제할까요?`)) return
-    commit(current => {
+    if (commit(current => {
       const schools = current.schools.filter(value => value.id !== school.id)
       const presets = current.presets.filter(preset => preset.schoolId !== school.id)
       return { ...current, schools, presets, settings: { ...current.settings, activeSchoolId: schools[0].id, activePresetId: presets.find(preset => preset.schoolId === schools[0].id)?.id ?? null } }
-    })
+    })) setPage('settings')
   }
   const addPreset = () => {
     if (!school) return
@@ -286,21 +286,23 @@ export default function App() {
     </div>
     {!schoolPresets.length && <button className="setup-link" type="button" onClick={addPreset}>시간표 만들기</button>}
   </main> : <main className="settings-page">
-    <header className="page-header"><button className="back-button" type="button" onClick={() => setPage(page === 'editor' ? 'settings' : 'clock')}>← <span>{page === 'editor' ? '설정' : '시계'}</span></button><h1>{page === 'editor' ? '시간표 편집' : '설정'}</h1></header>
+    <header className="page-header"><button className="back-button" type="button" aria-label={page === 'editor' ? school?.name ?? '학교' : page === 'school' ? '설정' : '시계'} onClick={() => setPage(page === 'editor' ? 'school' : page === 'school' ? 'settings' : 'clock')}>← <span>{page === 'editor' ? school?.name ?? '학교' : page === 'school' ? '설정' : '시계'}</span></button><h1>{page === 'editor' ? '시간표 편집' : page === 'school' ? school?.name ?? '학교' : '설정'}</h1></header>
     {notice && <p className="notice" role="status">{notice}</p>}
     {page === 'settings' ? <div className="settings-content">
-      <section><h2>학교</h2><label className="setting-line">현재 학교<select aria-label="현재 학교" value={school?.id ?? ''} onChange={event => selectSchool(event.target.value)}>{data.schools.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</select></label>
-        {school && <label className="school-name">학교 이름<input key={school.id} defaultValue={school.name} maxLength={40} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = school.name; setNotice('학교 이름을 입력해 주세요.'); return } if (name !== school.name) changeSchool({ ...school, name }) }} /></label>}
-        <div className="button-row"><button className="secondary" type="button" onClick={addSchool}>+ 학교 만들기</button><button className="text-button danger" type="button" disabled={data.schools.length < 2} onClick={deleteSchool}>이 학교 삭제</button></div>
+      <section><h2>학교별 시간표</h2><p className="muted">학교를 누르면 시계에 사용할 학교로 선택하고 시간표를 관리합니다.</p>
+        <div className="school-list">{data.schools.map(value => <button className="school-row" type="button" key={value.id} aria-label={`${value.name} 열기`} onClick={() => { if (value.id === school?.id || selectSchool(value.id)) setPage('school') }}><span><strong>{value.name}</strong><small>시간표 {data.presets.filter(preset => preset.schoolId === value.id).length}개</small></span><span className="school-row-end">{value.id === school?.id && <em>사용 중</em>}<span aria-hidden="true">›</span></span></button>)}</div>
+        <button className="secondary" type="button" onClick={addSchool}>+ 학교 만들기</button>
       </section>
-      <section><h2>시간표 버전</h2><label className="setting-line">편집할 시간표<select value={active?.id ?? ''} onChange={event => selectPreset(event.target.value)}><option value="">선택 안 함</option>{schoolPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
-        <div className="preset-list">{schoolPresets.map(preset => <div className="preset-row" key={preset.id}><input aria-label={`${preset.name} 이름`} defaultValue={preset.name} maxLength={40} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = preset.name; setNotice('시간표 이름을 입력해 주세요.'); return } if (name !== preset.name) commit(current => updatePreset(current, { ...preset, name })) }} /><div className="row-actions"><button type="button" className="text-button" onClick={() => { if (selectPreset(preset.id)) setPage('editor') }}>편집</button><button type="button" className="text-button" onClick={() => clonePreset(preset)}>복제</button><button type="button" className="text-button danger" onClick={() => deletePreset(preset.id)}>삭제</button></div></div>)}</div>
-        <button className="secondary" type="button" onClick={addPreset}>+ 프리셋 만들기</button>
-      </section>
-      {school && <SchoolPlanner key={school.id} school={school} presets={schoolPresets} onChange={changeSchool} />}
       <section><h2>표시</h2><label className="setting-line">테마<select value={data.settings.theme} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, theme: event.target.value as AppData['settings']['theme'] } }))}><option value="system">시스템</option><option value="light">라이트</option><option value="dark">다크</option></select></label><label className="setting-line">시계 표시<select value={data.settings.clockFormat ?? '12h'} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, clockFormat: event.target.value as '12h' | '24h' } }))}><option value="12h">12시간제 (AM/PM)</option><option value="24h">24시간제</option></select></label><label className="setting-line">남은 시간 표시<input type="checkbox" checked={data.settings.showRemainingTime} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, showRemainingTime: event.target.checked } }))} /></label></section>
       <section><h2>화면</h2><label className="setting-line">화면 항상 켜기<input type="checkbox" checked={data.settings.wakeLockEnabled} disabled={!wakeSupported} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, wakeLockEnabled: event.target.checked } }))} /></label>{!wakeSupported && <p className="muted">이 기기에서는 지원되지 않습니다.</p>}</section>
       <section><h2>데이터</h2><div className="button-row"><button type="button" className="secondary" onClick={backup}>설정 백업</button><button type="button" className="secondary" onClick={() => fileInput.current?.click()}>백업에서 복원</button><input ref={fileInput} className="visually-hidden" type="file" accept=".json,application/json" aria-label="백업 파일 선택" onChange={event => void restore(event.target.files?.[0])} /></div><div className="storage-line"><span>저장공간 보호: {storageStatus === 'persistent' ? '켜짐' : storageStatus === 'temporary' ? '꺼짐' : storageStatus === 'checking' ? '확인 중' : '지원되지 않음'}</span>{storageStatus === 'temporary' && typeof navigator.storage?.persist === 'function' && <button type="button" className="text-button" onClick={() => void requestPersistence(true)}>보호 요청</button>}</div></section>
+    </div> : page === 'school' ? <div className="settings-content">
+      {school && <>
+        <section><label className="school-name">학교 이름<input key={school.id} defaultValue={school.name} maxLength={40} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = school.name; setNotice('학교 이름을 입력해 주세요.'); return } if (name !== school.name) changeSchool({ ...school, name }) }} /></label></section>
+        <section><h2>시간표 버전</h2><div className="preset-list">{schoolPresets.map(preset => <div className="preset-row" key={preset.id}><input aria-label={`${preset.name} 이름`} defaultValue={preset.name} maxLength={40} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = preset.name; setNotice('시간표 이름을 입력해 주세요.'); return } if (name !== preset.name) commit(current => updatePreset(current, { ...preset, name })) }} /><div className="row-actions"><button type="button" className="text-button" onClick={() => { if (selectPreset(preset.id)) setPage('editor') }}>편집</button><button type="button" className="text-button" onClick={() => clonePreset(preset)}>복제</button><button type="button" className="text-button danger" onClick={() => deletePreset(preset.id)}>삭제</button></div></div>)}</div><button className="secondary" type="button" onClick={addPreset}>+ 프리셋 만들기</button></section>
+        <SchoolPlanner key={school.id} school={school} presets={schoolPresets} onChange={changeSchool} />
+        <section><button className="text-button danger" type="button" disabled={data.schools.length < 2} onClick={deleteSchool}>이 학교 삭제</button></section>
+      </>}
     </div> : <div className="editor-content">{active ? <>
       <label className="editor-preset">{school?.name} · 시간표<select value={active.id} onChange={event => selectPreset(event.target.value)}>{schoolPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
       <div className="day-tabs" role="group" aria-label="요일 선택">{weekdays.map((key, index) => <button aria-pressed={day === key} key={key} type="button" className={day === key ? 'selected' : ''} onClick={() => setDay(key)}>{weekdayNames[index]}</button>)}</div>
