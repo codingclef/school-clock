@@ -216,7 +216,7 @@ describe('화면과 기기 기능', () => {
     expect(screen.getByText('1교시')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
     expect(screen.getByText(`버전 ${version} · 빌드 test`)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('월요일 기본 시간표'), { target: { value: 'other' } })
+    fireEvent.change(screen.getByLabelText('월요일 시간표'), { target: { value: 'other' } })
     fireEvent.click(screen.getByRole('button', { name: /시계/ }))
     expect(screen.getByText('시험')).toBeTruthy()
   })

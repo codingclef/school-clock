@@ -67,17 +67,14 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent);
 .preset-list, .item-list { display: grid; border-top: 1px solid var(--rule); }
 .preset-row, .item-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .preset-row input { flex: 1 1 180px; max-width: 350px; }
-.school-name, .planner-fields label, .planner-add label, .planner-days label { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: 0.9rem; font-weight: 650; }
+.school-name, .planner-fields label, .planner-days label { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: 0.9rem; font-weight: 650; }
 .school-name input { width: 100%; }
 .school-planner section { display: grid; gap: 16px; }
 .planner-days, .planner-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
-.planner-days select, .planner-fields select, .planner-fields input, .planner-add input, .planner-add select { width: 100%; min-width: 0; }
-.planner-add { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
-.planner-add label { flex: 1 1 170px; }
-.plan-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); }
-.plan-card-heading, .exception-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-.exception-list { display: grid; gap: 8px; }
+.planner-days select, .planner-fields select, .planner-fields input { width: 100%; min-width: 0; }
+.legacy-exceptions summary { min-height: 44px; cursor: pointer; font-weight: 650; }
 .exception-row { min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
+.exception-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .exception-row span { color: var(--muted); }
 .row-actions, .button-row, .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .text-button { min-height: 40px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--accent); font-weight: 650; }

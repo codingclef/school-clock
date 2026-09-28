@@ -23,6 +23,7 @@ export function presetForDate(data: AppData, date: Date): { school?: School; pre
   const weekday = weekdays[day - 1] as Weekday
   let id = school.defaultDays[weekday]
   const rotation = school.rotation
+  // ponytail: 격주는 주마다 한 프리셋만 적용한다. 주차별 요일 혼합이 필요해지면 두 DayAssignments로 확장한다.
   if (rotation && key >= rotation.weekStart && (!rotation.endDate || key <= rotation.endDate)) {
     const weeks = Math.round((Date.parse(monday) - Date.parse(rotation.weekStart)) / 604800000)
     id = weeks % 2 === 0 ? rotation.firstPresetId : rotation.secondPresetId
