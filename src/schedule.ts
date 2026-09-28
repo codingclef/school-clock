@@ -1,5 +1,4 @@
-import type { ScheduleItem, SchedulePreset, Weekday } from './types'
-import { weekdays } from './types'
+import type { ScheduleItem, SchedulePreset } from './types'
 
 export const toMinutes = (time: string): number => {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return NaN
@@ -29,7 +28,7 @@ export type ScheduleState =
 export function getScheduleState(date: Date, preset?: SchedulePreset): ScheduleState {
   const day = date.getDay()
   if (!preset || day === 0 || day === 6) return { kind: 'NO_SCHEDULE' }
-  const items = sortItems(preset.schedules[weekdays[day - 1] as Weekday])
+  const items = sortItems(preset.items)
   if (!items.length) return { kind: 'NO_SCHEDULE' }
   const now = date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds()
   const start = (item: ScheduleItem) => toMinutes(item.startTime) * 60
