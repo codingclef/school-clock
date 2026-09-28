@@ -163,6 +163,8 @@ describe('화면과 기기 기능', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
     fireEvent.click(screen.getByRole('button', { name: '내 학교 시간표 관리' }))
+    fireEvent.click(screen.getByLabelText('내 시간표 더보기'))
+    fireEvent.click(screen.getByRole('button', { name: '이름 변경' }))
     const input = screen.getByRole('textbox', { name: '내 시간표 이름' }) as HTMLInputElement
     fireEvent.change(input, { target: { value: '월요일' } })
     input.focus()
