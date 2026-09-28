@@ -71,7 +71,9 @@ describe('저장·백업·마이그레이션', () => {
     expect(imported.schools[0].name).toBe('기존 시간표')
     expect(presetForDate(imported, monday(9, 0)).preset?.items[0].label).toBe('1교시')
   })
-  it('기존 요일 배정과 격주·날짜 예외를 새 세트로 옮기고 첫 저장 전 원본을 남긴다', () => {
+  it('기존 요일 배정과 격주 데이터를 현재 세트로 옮기고 첫 저장 전 원본을 남긴다', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 8, 28, 9))
     const data = loadAppData()
     const oldSchool = { id: 'a', name: 'A학교', defaultDays: { ...blankDays('long'), tuesday: 'short' },
       rotation: { weekStart: '2026-09-21', firstPresetId: 'long', secondPresetId: 'short' },
@@ -86,10 +88,11 @@ describe('저장·백업·마이그레이션', () => {
     expect(presetForDate(migrated, new Date(2026, 8, 29, 9)).preset?.items[0].label).toBe('단축')
     Reflect.deleteProperty(migrated.schools[0].dateOverrides, '2026-09-29')
     expect(presetForDate(migrated, new Date(2026, 8, 29, 9)).preset?.items[0].label).toBe('1교시')
-    expect(presetForDate(migrated, new Date(2026, 9, 6, 9)).preset?.items[0].label).toBe('1교시')
+    expect(presetForDate(migrated, new Date(2026, 9, 6, 9)).preset?.items[0].label).toBe('단축')
     saveAppData(migrated)
     expect(localStorage.getItem('school-clock-data-before-daily-presets')).toBe(raw)
-    expect(loadAppData().schools[0].rotation?.secondSetId).toBe('short')
+    expect(loadAppData().schools[0].defaultSetId).toBe('short')
+    expect(localStorage.getItem('school-clock-data')).not.toContain('rotation')
   })
   it('손상된 데이터는 원본을 덮지 않고, 잘못된 백업은 거부한다', () => {
     localStorage.setItem('school-clock-data', '{bad json')
@@ -114,7 +117,9 @@ describe('주간 세트 적용', () => {
     expect(separated.schools[1].sets[0].days.monday).toBeNull()
     expect(presetForDate(separated, monday(9, 0)).preset).toBeUndefined()
   })
-  it('격주가 월 경계를 넘어 이어지고 예외가 우선한다', () => {
+  it('기존 v2 격주는 현재 세트로 한 번 변환되고 이후에는 직접 바꾼 세트가 유지된다', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 8, 8, 9))
     const data = loadAppData()
     const schoolId = data.schools[0].id
     const first = { ...preset, schoolId }
@@ -125,12 +130,19 @@ describe('주간 세트 적용', () => {
       rotation: { weekStart: '2026-08-31', firstSetId: setA.id, secondSetId: setB.id },
       dateOverrides: { '2026-09-08': first.id } }
     const planned = { ...data, presets: [first, second], schools: [school] }
+    const raw = JSON.stringify(planned)
+    localStorage.setItem('school-clock-data', raw)
+    const migrated = loadAppData()
     expect(mondayKey('2026-09-01')).toBe('2026-08-31')
-    expect(presetForDate(planned, new Date(2026, 8, 1)).preset?.id).toBe(first.id)
-    expect(presetForDate(planned, new Date(2026, 8, 8)).preset?.id).toBe(first.id)
-    expect(presetForDate(planned, new Date(2026, 8, 15)).preset?.id).toBe(first.id)
-    Reflect.deleteProperty(school.dateOverrides, '2026-09-08')
-    expect(presetForDate(planned, new Date(2026, 8, 8)).preset?.id).toBe(second.id)
+    expect(migrated.schools[0].defaultSetId).toBe(setB.id)
+    expect(presetForDate(migrated, new Date(2026, 8, 8)).preset?.id).toBe(first.id)
+    expect(presetForDate(migrated, new Date(2026, 8, 15)).preset?.id).toBe(second.id)
+    saveAppData(migrated)
+    expect(localStorage.getItem('school-clock-data-before-manual-sets')).toBe(raw)
+    vi.setSystemTime(new Date(2026, 8, 15, 9))
+    expect(loadAppData().schools[0].defaultSetId).toBe(setB.id)
+    const changed = { ...migrated, schools: [{ ...migrated.schools[0], defaultSetId: setA.id }] }
+    expect(presetForDate(saveAppData(changed), new Date(2026, 8, 15)).preset?.id).toBe(first.id)
   })
 })
 
@@ -145,6 +157,20 @@ describe('화면과 기기 기능', () => {
     expect(screen.getByRole('heading', { name: '하루 시간표' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '기본 세트 요일 배치' }))
     expect(screen.getByLabelText('월요일 하루 시간표')).toBeTruthy()
+  })
+  it('한글 조합 중 Enter는 이름 입력을 확정하지 않는다', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
+    fireEvent.click(screen.getByRole('button', { name: '내 학교 열기' }))
+    const input = screen.getByRole('textbox', { name: '내 시간표 이름' }) as HTMLInputElement
+    fireEvent.change(input, { target: { value: '월요일' } })
+    input.focus()
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true, keyCode: 229 })
+    expect(document.activeElement).toBe(input)
+    expect(loadAppData().presets[0].name).toBe('내 시간표')
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(loadAppData().presets[0].name).toBe('월요일')
   })
   it('방향 전환을 저장하고 재진입 시 유지한다', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))

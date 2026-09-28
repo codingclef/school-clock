@@ -1,9 +1,10 @@
 import { blankDays, defaultData, weekdayNames, weekdays, type AppData, type DayAssignments, type ScheduleItem, type SchedulePreset, type School, type WeeklySet } from './types'
 import { validateItems } from './schedule'
-import { mondayKey, validDateKey } from './planner'
+import { dateKey, mondayKey, validDateKey } from './planner'
 
 const KEY = 'school-clock-data'
 const MIGRATION_BACKUP_KEY = 'school-clock-data-before-daily-presets'
+const ROTATION_BACKUP_KEY = 'school-clock-data-before-manual-sets'
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const nullableId = (value: unknown) => value === null || typeof value === 'string'
 
@@ -37,6 +38,14 @@ function validateRotation(value: unknown, first: string, second: string) {
   if (!object(value) || typeof value.weekStart !== 'string' || !validDateKey(value.weekStart) || mondayKey(value.weekStart) !== value.weekStart ||
       typeof value[first] !== 'string' || typeof value[second] !== 'string' ||
       (value.endDate !== undefined && (typeof value.endDate !== 'string' || !validDateKey(value.endDate) || value.endDate < value.weekStart))) throw new Error('격주 설정이 올바르지 않습니다.')
+}
+
+type LegacyRotation = { weekStart: string; endDate?: string; firstSetId: string; secondSetId: string }
+function selectedSetFromRotation(rotation: LegacyRotation, fallback: string): string {
+  const today = dateKey(new Date())
+  if (today < rotation.weekStart || (rotation.endDate && today > rotation.endDate)) return fallback
+  const weeks = Math.round((Date.parse(mondayKey(today)) - Date.parse(rotation.weekStart)) / 604800000)
+  return weeks % 2 === 0 ? rotation.firstSetId : rotation.secondSetId
 }
 
 function validateExceptions(school: Record<string, unknown>) {
@@ -112,7 +121,7 @@ function migrateLegacy(value: Record<string, unknown>): AppData {
     }
     const rotation = oldSchool.rotation && sets.some(set => set.id === oldSchool.rotation!.firstPresetId) && sets.some(set => set.id === oldSchool.rotation!.secondPresetId)
       ? { weekStart: oldSchool.rotation.weekStart, endDate: oldSchool.rotation.endDate, firstSetId: oldSchool.rotation.firstPresetId, secondSetId: oldSchool.rotation.secondPresetId } : undefined
-    schools.push({ id: oldSchool.id, name: oldSchool.name, sets, defaultSetId: defaultSet.id, rotation,
+    schools.push({ id: oldSchool.id, name: oldSchool.name, sets, defaultSetId: rotation ? selectedSetFromRotation(rotation, defaultSet.id) : defaultSet.id,
       weekOverrides: Object.fromEntries(Object.entries(oldSchool.weekOverrides).map(([key, days]) => [key, Object.fromEntries(weekdays.map(day => [day, daily.get(days[day] ?? '')?.[day] ?? null])) as DayAssignments])),
       dateOverrides: Object.fromEntries(Object.entries(oldSchool.dateOverrides).map(([key, id]) => {
         const day = new Date(`${key}T00:00:00Z`).getUTCDay()
@@ -152,8 +161,11 @@ function validateCurrent(value: Record<string, unknown>): AppData {
     })
     if (!setIds.has(school.defaultSetId)) throw new Error('기본 세트가 올바르지 않습니다.')
     if (school.rotation !== undefined) validateRotation(school.rotation, 'firstSetId', 'secondSetId')
-    const rotation = school.rotation && setIds.has((school.rotation as School['rotation'])!.firstSetId) && setIds.has((school.rotation as School['rotation'])!.secondSetId) ? school.rotation as School['rotation'] : undefined
-    cleanSchools.push({ ...school, sets, rotation,
+    const rotation = school.rotation as LegacyRotation | undefined
+    const defaultSetId = rotation && setIds.has(rotation.firstSetId) && setIds.has(rotation.secondSetId)
+      ? selectedSetFromRotation(rotation, school.defaultSetId) : school.defaultSetId
+    const { rotation: _rotation, ...schoolWithoutRotation } = school
+    cleanSchools.push({ ...schoolWithoutRotation, sets, defaultSetId,
       weekOverrides: Object.fromEntries(Object.entries(school.weekOverrides as Record<string, DayAssignments>).map(([key, days]) => [key, cleanDays(days)])),
       dateOverrides: Object.fromEntries(Object.entries(school.dateOverrides as Record<string, string | null>).map(([key, id]) => [key, available.has(id ?? '') ? id : null]))
     } as School)
@@ -192,6 +204,12 @@ export function saveAppData(data: AppData): AppData {
     let old: unknown
     try { old = JSON.parse(previous) } catch { /* Preserve malformed data before the first successful write. */ }
     if (!object(old) || old.version !== 2) localStorage.setItem(MIGRATION_BACKUP_KEY, previous)
+  }
+  if (previous && !localStorage.getItem(ROTATION_BACKUP_KEY)) {
+    try {
+      const old = JSON.parse(previous)
+      if (object(old) && Array.isArray(old.schools) && old.schools.some((school: unknown) => object(school) && school.rotation !== undefined)) localStorage.setItem(ROTATION_BACKUP_KEY, previous)
+    } catch { /* The existing malformed value remains under the primary key until this write. */ }
   }
   localStorage.setItem(KEY, JSON.stringify(next))
   return next

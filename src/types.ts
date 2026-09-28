@@ -25,7 +25,6 @@ export type School = {
   name: string
   sets: WeeklySet[]
   defaultSetId: string
-  rotation?: { weekStart: string; endDate?: string; firstSetId: string; secondSetId: string }
   // Earlier previews allowed date exceptions. Keep applying them until their owner removes them.
   weekOverrides: Record<string, DayAssignments>
   dateOverrides: Record<string, string | null>

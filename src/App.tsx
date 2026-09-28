@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useClock, useWakeLock } from './hooks'
 import { formatDuration, getScheduleState, sortItems, validateItems } from './schedule'
 import { exportAppData, importAppData, loadAppData, saveAppData, updatePreset } from './storage'
@@ -9,6 +9,9 @@ import { version } from '../package.json'
 
 type Page = 'clock' | 'settings' | 'school' | 'editor' | 'weekset'
 const two = (value: number) => String(value).padStart(2, '0')
+const blurOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+  if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) event.currentTarget.blur()
+}
 
 function Status({ now, preset, showRemainingTime }: { now: Date; preset?: SchedulePreset; showRemainingTime: boolean }) {
   const state = getScheduleState(now, preset)
@@ -238,8 +241,7 @@ export default function App() {
   const deleteSet = (id: string) => {
     if (!school || school.sets.length < 2 || !confirm('이 주간 세트를 삭제할까요?')) return
     const sets = school.sets.filter(set => set.id !== id)
-    changeSchool({ ...school, sets, defaultSetId: school.defaultSetId === id ? sets[0].id : school.defaultSetId,
-      rotation: school.rotation && [school.rotation.firstSetId, school.rotation.secondSetId].includes(id) ? undefined : school.rotation })
+    changeSchool({ ...school, sets, defaultSetId: school.defaultSetId === id ? sets[0].id : school.defaultSetId })
   }
   const backup = () => {
     const blob = new Blob([exportAppData(data)], { type: 'application/json' })
@@ -298,14 +300,14 @@ export default function App() {
       <section><h2>데이터</h2><div className="button-row"><button type="button" className="secondary" onClick={backup}>설정 백업</button><button type="button" className="secondary" onClick={() => fileInput.current?.click()}>백업에서 복원</button><input ref={fileInput} className="visually-hidden" type="file" accept=".json,application/json" aria-label="백업 파일 선택" onChange={event => void restore(event.target.files?.[0])} /></div><div className="storage-line"><span>저장공간 보호: {storageStatus === 'persistent' ? '켜짐' : storageStatus === 'temporary' ? '꺼짐' : storageStatus === 'checking' ? '확인 중' : '지원되지 않음'}</span>{storageStatus === 'temporary' && typeof navigator.storage?.persist === 'function' && <button type="button" className="text-button" onClick={() => void requestPersistence(true)}>보호 요청</button>}</div></section>
     </div> : page === 'school' ? <div className="settings-content">
       {school && <>
-        <section><label className="school-name">학교 이름<input key={school.id} defaultValue={school.name} maxLength={40} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = school.name; setNotice('학교 이름을 입력해 주세요.'); return } if (name !== school.name) changeSchool({ ...school, name }) }} /></label></section>
-        <section><h2>하루 시간표</h2><p className="muted">교시를 한 번 입력하고 주간 세트의 여러 요일에 적용하세요.</p><div className="preset-list">{schoolPresets.map(preset => <div className="preset-row" key={preset.id}><input aria-label={`${preset.name} 이름`} defaultValue={preset.name} maxLength={40} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = preset.name; setNotice('시간표 이름을 입력해 주세요.'); return } if (name !== preset.name) commit(current => updatePreset(current, { ...preset, name })) }} /><div className="row-actions"><button type="button" className="text-button" aria-label={`${preset.name} 편집`} onClick={() => { if (selectPreset(preset.id)) setPage('editor') }}>편집</button><button type="button" className="text-button" aria-label={`${preset.name} 복제`} onClick={() => clonePreset(preset)}>복제</button><button type="button" className="text-button danger" aria-label={`${preset.name} 삭제`} onClick={() => deletePreset(preset.id)}>삭제</button></div></div>)}</div><button className="secondary" type="button" onClick={addPreset}>+ 하루 시간표 만들기</button></section>
-        <section><h2>주간 세트</h2><p className="muted">월~금에 하루 시간표를 배치합니다. 격주로 쓰려면 세트를 하나 더 만드세요.</p><div className="preset-list">{school.sets.map(set => <div className="preset-row" key={set.id}><strong className="set-name">{set.name}</strong><div className="row-actions"><button type="button" className="text-button" aria-label={`${set.name} 요일 배치`} onClick={() => { setEditingSetId(set.id); setPage('weekset') }}>요일 배치</button><button type="button" className="text-button danger" aria-label={`${set.name} 삭제`} disabled={school.sets.length < 2} onClick={() => deleteSet(set.id)}>삭제</button></div></div>)}</div><button className="secondary" type="button" onClick={addSet}>+ 주간 세트 만들기</button></section>
+        <section><label className="school-name">학교 이름<input key={school.id} defaultValue={school.name} maxLength={40} onKeyDown={blurOnEnter} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = school.name; setNotice('학교 이름을 입력해 주세요.'); return } if (name !== school.name) changeSchool({ ...school, name }) }} /></label></section>
         <SchoolPlanner key={school.id} school={school} presets={schoolPresets} onChange={changeSchool} />
+        <section><h2>하루 시간표</h2><p className="muted">교시를 한 번 입력하고 주간 세트의 여러 요일에 적용하세요.</p><div className="preset-list">{schoolPresets.map(preset => <div className="preset-row" key={preset.id}><input aria-label={`${preset.name} 이름`} defaultValue={preset.name} maxLength={40} onKeyDown={blurOnEnter} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = preset.name; setNotice('시간표 이름을 입력해 주세요.'); return } if (name !== preset.name) commit(current => updatePreset(current, { ...preset, name })) }} /><div className="row-actions"><button type="button" className="text-button" aria-label={`${preset.name} 편집`} onClick={() => { if (selectPreset(preset.id)) setPage('editor') }}>편집</button><button type="button" className="text-button" aria-label={`${preset.name} 복제`} onClick={() => clonePreset(preset)}>복제</button><button type="button" className="text-button danger" aria-label={`${preset.name} 삭제`} onClick={() => deletePreset(preset.id)}>삭제</button></div></div>)}</div><button className="secondary" type="button" onClick={addPreset}>+ 하루 시간표 만들기</button></section>
+        <section><h2>주간 세트</h2><p className="muted">월~금에 하루 시간표를 배치합니다. 일정별로 세트를 만들어 직접 전환하세요.</p><div className="preset-list">{school.sets.map(set => <div className="preset-row" key={set.id}><strong className="set-name">{set.name}</strong><div className="row-actions"><button type="button" className="text-button" aria-label={`${set.name} 요일 배치`} onClick={() => { setEditingSetId(set.id); setPage('weekset') }}>요일 배치</button><button type="button" className="text-button danger" aria-label={`${set.name} 삭제`} disabled={school.sets.length < 2} onClick={() => deleteSet(set.id)}>삭제</button></div></div>)}</div><button className="secondary" type="button" onClick={addSet}>+ 주간 세트 만들기</button></section>
         <section><button className="text-button danger" type="button" disabled={data.schools.length < 2} onClick={deleteSchool}>이 학교 삭제</button></section>
       </>}
     </div> : page === 'weekset' ? <div className="editor-content">{editingSet && school ? <>
-      <label className="school-name">세트 이름<input key={editingSet.id} defaultValue={editingSet.name} maxLength={40} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = editingSet.name; setNotice('세트 이름을 입력해 주세요.'); return } if (name !== editingSet.name) changeSet({ ...editingSet, name }) }} /></label>
+      <label className="school-name">세트 이름<input key={editingSet.id} defaultValue={editingSet.name} maxLength={40} onKeyDown={blurOnEnter} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = editingSet.name; setNotice('세트 이름을 입력해 주세요.'); return } if (name !== editingSet.name) changeSet({ ...editingSet, name }) }} /></label>
       <p className="muted">같은 하루 시간표를 여러 요일에 선택할 수 있습니다.</p>
       <div className="planner-days">{weekdays.map((day, index) => <label key={day}>{weekdayNames[index]}요일<select aria-label={`${weekdayNames[index]}요일 하루 시간표`} value={editingSet.days[day] ?? ''} onChange={event => changeSet({ ...editingSet, days: { ...editingSet.days, [day]: event.target.value || null } })}><option value="">수업 없음</option>{schoolPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>)}</div>
     </> : <p>선택된 주간 세트가 없습니다.</p>}</div> : <div className="editor-content">{active ? <>

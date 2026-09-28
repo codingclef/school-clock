@@ -21,13 +21,7 @@ export function presetForDate(data: AppData, date: Date): { school?: School; set
   const key = dateKey(date)
   const monday = mondayKey(key)
   const weekday = weekdays[day - 1] as Weekday
-  let setId = school.defaultSetId
-  const rotation = school.rotation
-  if (rotation && key >= rotation.weekStart && (!rotation.endDate || key <= rotation.endDate)) {
-    const weeks = Math.round((Date.parse(monday) - Date.parse(rotation.weekStart)) / 604800000)
-    setId = weeks % 2 === 0 ? rotation.firstSetId : rotation.secondSetId
-  }
-  const set = school.sets.find(value => value.id === setId)
+  const set = school.sets.find(value => value.id === school.defaultSetId)
   let id = set?.days[weekday] ?? null
   if (Object.hasOwn(school.weekOverrides, monday)) id = school.weekOverrides[monday][weekday]
   if (Object.hasOwn(school.dateOverrides, key)) id = school.dateOverrides[key]
