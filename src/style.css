@@ -73,9 +73,10 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent);
 .school-row-open strong, .school-row-open small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .school-row-open small { color: var(--muted); }
 .school-row-use { flex: none; min-height: 44px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 8px; background: transparent; color: var(--accent); font-weight: 700; }
-.school-row-active { flex: none; color: var(--accent); font-size: 0.8rem; font-weight: 700; }
+.school-row-use:disabled { border-color: var(--rule); background: var(--surface); color: var(--muted); cursor: default; }
 .school-usage { justify-items: start; }
 .school-usage p { margin: 0; color: var(--accent); font-weight: 700; }
+.school-usage .primary:disabled { opacity: 0.6; cursor: default; }
 .preset-row, .item-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .preset-row input { flex: 1 1 180px; max-width: 350px; }
 .set-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
