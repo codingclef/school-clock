@@ -153,7 +153,7 @@ describe('화면과 기기 기능', () => {
     fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
     expect(screen.getByText(`버전 ${version} · 빌드 test`)).toBeTruthy()
     expect(screen.queryByRole('heading', { name: '하루 시간표' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '내 학교 열기' }))
+    fireEvent.click(screen.getByRole('button', { name: '내 학교 시간표 관리' }))
     expect(screen.getByRole('heading', { name: '하루 시간표' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '기본 세트 요일 배치' }))
     expect(screen.getByLabelText('월요일 하루 시간표')).toBeTruthy()
@@ -162,7 +162,7 @@ describe('화면과 기기 기능', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
-    fireEvent.click(screen.getByRole('button', { name: '내 학교 열기' }))
+    fireEvent.click(screen.getByRole('button', { name: '내 학교 시간표 관리' }))
     const input = screen.getByRole('textbox', { name: '내 시간표 이름' }) as HTMLInputElement
     fireEvent.change(input, { target: { value: '월요일' } })
     input.focus()

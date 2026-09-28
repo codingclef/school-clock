@@ -106,6 +106,8 @@ export default function App() {
   const now = useClock()
   const [data, setData] = useState<AppData>(loadAppData)
   const [page, setPage] = useState<Page>('clock')
+  const [viewingSchoolId, setViewingSchoolId] = useState<string | null>(null)
+  const [editingPresetId, setEditingPresetId] = useState<string | null>(null)
   const [editingSetId, setEditingSetId] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [storageStatus, setStorageStatus] = useState<'checking' | 'persistent' | 'temporary' | 'unsupported'>('checking')
@@ -115,9 +117,10 @@ export default function App() {
   const clockOrientation = data.settings.clockOrientation ?? initialOrientation.current
   const use24HourClock = data.settings.clockFormat === '24h'
   const displayHour = two(use24HourClock ? now.getHours() : now.getHours() % 12 || 12)
-  const school = data.schools.find(value => value.id === data.settings.activeSchoolId)
+  const activeSchool = data.schools.find(value => value.id === data.settings.activeSchoolId)
+  const school = data.schools.find(value => value.id === viewingSchoolId)
   const schoolPresets = data.presets.filter(preset => preset.schoolId === school?.id)
-  const active = schoolPresets.find(preset => preset.id === data.settings.activePresetId)
+  const active = schoolPresets.find(preset => preset.id === editingPresetId)
   const editingSet = school?.sets.find(set => set.id === editingSetId)
   const today = presetForDate(data, now)
   const wakeSupported = useWakeLock(data.settings.wakeLockEnabled)
@@ -170,31 +173,33 @@ export default function App() {
       return false
     }
   }
-  const selectPreset = (id: string) => commit(current => ({ ...current, settings: { ...current.settings, activePresetId: id || null } }))
   const selectSchool = (id: string) => commit(current => ({ ...current, settings: { ...current.settings, activeSchoolId: id, activePresetId: current.presets.find(preset => preset.schoolId === id)?.id ?? null } }))
+  const useSchool = (id: string) => { if (selectSchool(id)) setPage('clock') }
   const changeSchool = (next: School) => commit(current => ({ ...current, schools: current.schools.map(value => value.id === next.id ? next : value) }))
   const addSchool = () => {
     const next = createSchool()
     const preset = createPreset('새 하루 시간표', next.id)
     next.sets[0].days = blankDays(preset.id)
-    if (commit(current => ({ ...current, schools: [...current.schools, next], presets: [...current.presets, preset], settings: { ...current.settings, activeSchoolId: next.id, activePresetId: preset.id } }))) setPage('school')
+    if (commit(current => ({ ...current, schools: [...current.schools, next], presets: [...current.presets, preset] }))) { setViewingSchoolId(next.id); setPage('school') }
   }
   const deleteSchool = () => {
     if (!school || data.schools.length < 2 || !confirm(`${school.name}와 그 안의 시간표를 모두 삭제할까요?`)) return
     if (commit(current => {
       const schools = current.schools.filter(value => value.id !== school.id)
       const presets = current.presets.filter(preset => preset.schoolId !== school.id)
-      return { ...current, schools, presets, settings: { ...current.settings, activeSchoolId: schools[0].id, activePresetId: presets.find(preset => preset.schoolId === schools[0].id)?.id ?? null } }
+      return { ...current, schools, presets, settings: current.settings.activeSchoolId === school.id
+        ? { ...current.settings, activeSchoolId: schools[0].id, activePresetId: presets.find(preset => preset.schoolId === schools[0].id)?.id ?? null }
+        : current.settings }
     })) setPage('settings')
   }
   const addPreset = () => {
     if (!school) return
     const preset = createPreset('새 하루 시간표', school.id)
-    if (commit(current => ({ ...current, presets: [...current.presets, preset], schools: schoolPresets.length ? current.schools : current.schools.map(value => value.id === school.id ? { ...value, sets: value.sets.map(set => ({ ...set, days: blankDays(preset.id) })) } : value), settings: { ...current.settings, activePresetId: preset.id } }))) setPage('editor')
+    if (commit(current => ({ ...current, presets: [...current.presets, preset], schools: schoolPresets.length ? current.schools : current.schools.map(value => value.id === school.id ? { ...value, sets: value.sets.map(set => ({ ...set, days: blankDays(preset.id) })) } : value) }))) { setEditingPresetId(preset.id); setPage('editor') }
   }
   const clonePreset = (preset: SchedulePreset) => {
     const copy = { ...preset, id: crypto.randomUUID(), name: `${preset.name} 복사본`, items: preset.items.map(item => ({ ...item, id: crypto.randomUUID() })) }
-    commit(current => ({ ...current, presets: [...current.presets, copy], settings: { ...current.settings, activePresetId: copy.id } }))
+    commit(current => ({ ...current, presets: [...current.presets, copy] }))
   }
   const deletePreset = (id: string) => {
     if (!confirm('이 하루 시간표를 삭제할까요? 사용하는 주간 세트의 요일도 수업 없음으로 바뀝니다.')) return
@@ -286,13 +291,13 @@ export default function App() {
         {!use24HourClock && <span className="meridiem" aria-hidden="true">{now.getHours() < 12 ? 'AM' : 'PM'}</span>}
       </div>
     </div>
-    {!schoolPresets.length && <button className="setup-link" type="button" onClick={addPreset}>시간표 만들기</button>}
+    {!data.presets.some(preset => preset.schoolId === activeSchool?.id) && <button className="setup-link" type="button" onClick={() => { setViewingSchoolId(activeSchool?.id ?? null); setPage('school') }}>시간표 만들기</button>}
   </main> : <main className="settings-page">
     <header className="page-header"><button className="back-button" type="button" aria-label={page === 'editor' || page === 'weekset' ? school?.name ?? '학교' : page === 'school' ? '설정' : '시계'} onClick={() => setPage(page === 'editor' || page === 'weekset' ? 'school' : page === 'school' ? 'settings' : 'clock')}>← <span>{page === 'editor' || page === 'weekset' ? school?.name ?? '학교' : page === 'school' ? '설정' : '시계'}</span></button><h1>{page === 'editor' ? '하루 시간표 편집' : page === 'weekset' ? '주간 세트 편집' : page === 'school' ? school?.name ?? '학교' : '설정'}</h1></header>
     {notice && <p className="notice" role="status">{notice}</p>}
     {page === 'settings' ? <div className="settings-content">
-      <section><h2>학교별 시간표</h2><p className="muted">학교를 누르면 시계에 사용할 학교로 선택하고 시간표를 관리합니다.</p>
-        <div className="school-list">{data.schools.map(value => <button className="school-row" type="button" key={value.id} aria-label={`${value.name} 열기`} onClick={() => { if (value.id === school?.id || selectSchool(value.id)) setPage('school') }}><span><strong>{value.name}</strong><small>하루 시간표 {data.presets.filter(preset => preset.schoolId === value.id).length}개 · 주간 세트 {value.sets.length}개</small></span><span className="school-row-end">{value.id === school?.id && <em>사용 중</em>}<span aria-hidden="true">›</span></span></button>)}</div>
+      <section><h2>학교별 시간표</h2><p className="muted">현재 시계에 사용 중: <strong>{activeSchool?.name}</strong>. 학교 이름을 누르면 시간표를 관리할 수 있습니다.</p>
+        <div className="school-list">{data.schools.map(value => <div className="school-row" key={value.id}><button className="school-row-open" type="button" aria-label={`${value.name} 시간표 관리`} onClick={() => { setViewingSchoolId(value.id); setPage('school') }}><strong>{value.name}</strong><small>하루 시간표 {data.presets.filter(preset => preset.schoolId === value.id).length}개 · 주간 세트 {value.sets.length}개</small></button>{value.id === activeSchool?.id ? <span className="school-row-active">시계 사용 중</span> : <button className="school-row-use" type="button" aria-label={`${value.name} 시계에 사용`} onClick={() => useSchool(value.id)}>사용하기</button>}</div>)}</div>
         <button className="secondary" type="button" onClick={addSchool}>+ 학교 만들기</button>
       </section>
       <section><h2>표시</h2><label className="setting-line">테마<select value={data.settings.theme} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, theme: event.target.value as AppData['settings']['theme'] } }))}><option value="system">시스템</option><option value="light">라이트</option><option value="dark">다크</option></select></label><label className="setting-line">시계 표시<select value={data.settings.clockFormat ?? '12h'} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, clockFormat: event.target.value as '12h' | '24h' } }))}><option value="12h">12시간제 (AM/PM)</option><option value="24h">24시간제</option></select></label><label className="setting-line">남은 시간 표시<input type="checkbox" checked={data.settings.showRemainingTime} onChange={event => commit(current => ({ ...current, settings: { ...current.settings, showRemainingTime: event.target.checked } }))} /></label></section>
@@ -300,9 +305,10 @@ export default function App() {
       <section><h2>데이터</h2><div className="button-row"><button type="button" className="secondary" onClick={backup}>설정 백업</button><button type="button" className="secondary" onClick={() => fileInput.current?.click()}>백업에서 복원</button><input ref={fileInput} className="visually-hidden" type="file" accept=".json,application/json" aria-label="백업 파일 선택" onChange={event => void restore(event.target.files?.[0])} /></div><div className="storage-line"><span>저장공간 보호: {storageStatus === 'persistent' ? '켜짐' : storageStatus === 'temporary' ? '꺼짐' : storageStatus === 'checking' ? '확인 중' : '지원되지 않음'}</span>{storageStatus === 'temporary' && typeof navigator.storage?.persist === 'function' && <button type="button" className="text-button" onClick={() => void requestPersistence(true)}>보호 요청</button>}</div></section>
     </div> : page === 'school' ? <div className="settings-content">
       {school && <>
+        <section className="school-usage">{school.id === activeSchool?.id ? <p>현재 시계에 사용 중</p> : <><p>이 학교는 현재 시계에 사용되지 않습니다.</p><button className="primary" type="button" onClick={() => useSchool(school.id)}>이 학교 시계에 사용하기</button></>}</section>
         <section><label className="school-name">학교 이름<input key={school.id} defaultValue={school.name} maxLength={40} onKeyDown={blurOnEnter} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = school.name; setNotice('학교 이름을 입력해 주세요.'); return } if (name !== school.name) changeSchool({ ...school, name }) }} /></label></section>
         <SchoolPlanner key={school.id} school={school} presets={schoolPresets} onChange={changeSchool} />
-        <section><h2>하루 시간표</h2><p className="muted">교시를 한 번 입력하고 주간 세트의 여러 요일에 적용하세요.</p><div className="preset-list">{schoolPresets.map(preset => <div className="preset-row" key={preset.id}><input aria-label={`${preset.name} 이름`} defaultValue={preset.name} maxLength={40} onKeyDown={blurOnEnter} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = preset.name; setNotice('시간표 이름을 입력해 주세요.'); return } if (name !== preset.name) commit(current => updatePreset(current, { ...preset, name })) }} /><div className="row-actions"><button type="button" className="text-button" aria-label={`${preset.name} 편집`} onClick={() => { if (selectPreset(preset.id)) setPage('editor') }}>편집</button><button type="button" className="text-button" aria-label={`${preset.name} 복제`} onClick={() => clonePreset(preset)}>복제</button><button type="button" className="text-button danger" aria-label={`${preset.name} 삭제`} onClick={() => deletePreset(preset.id)}>삭제</button></div></div>)}</div><button className="secondary" type="button" onClick={addPreset}>+ 하루 시간표 만들기</button></section>
+        <section><h2>하루 시간표</h2><p className="muted">교시를 한 번 입력하고 주간 세트의 여러 요일에 적용하세요.</p><div className="preset-list">{schoolPresets.map(preset => <div className="preset-row" key={preset.id}><input aria-label={`${preset.name} 이름`} defaultValue={preset.name} maxLength={40} onKeyDown={blurOnEnter} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name) { event.currentTarget.value = preset.name; setNotice('시간표 이름을 입력해 주세요.'); return } if (name !== preset.name) commit(current => updatePreset(current, { ...preset, name })) }} /><div className="row-actions"><button type="button" className="text-button" aria-label={`${preset.name} 편집`} onClick={() => { setEditingPresetId(preset.id); setPage('editor') }}>편집</button><button type="button" className="text-button" aria-label={`${preset.name} 복제`} onClick={() => clonePreset(preset)}>복제</button><button type="button" className="text-button danger" aria-label={`${preset.name} 삭제`} onClick={() => deletePreset(preset.id)}>삭제</button></div></div>)}</div><button className="secondary" type="button" onClick={addPreset}>+ 하루 시간표 만들기</button></section>
         <section><h2>주간 세트</h2><p className="muted">월~금에 하루 시간표를 배치합니다. 일정별로 세트를 만들어 직접 전환하세요.</p><div className="preset-list">{school.sets.map(set => <div className="preset-row" key={set.id}><strong className="set-name">{set.name}</strong><div className="row-actions"><button type="button" className="text-button" aria-label={`${set.name} 요일 배치`} onClick={() => { setEditingSetId(set.id); setPage('weekset') }}>요일 배치</button><button type="button" className="text-button danger" aria-label={`${set.name} 삭제`} disabled={school.sets.length < 2} onClick={() => deleteSet(set.id)}>삭제</button></div></div>)}</div><button className="secondary" type="button" onClick={addSet}>+ 주간 세트 만들기</button></section>
         <section><button className="text-button danger" type="button" disabled={data.schools.length < 2} onClick={deleteSchool}>이 학교 삭제</button></section>
       </>}
@@ -311,7 +317,7 @@ export default function App() {
       <p className="muted">같은 하루 시간표를 여러 요일에 선택할 수 있습니다.</p>
       <div className="planner-days">{weekdays.map((day, index) => <label key={day}>{weekdayNames[index]}요일<select aria-label={`${weekdayNames[index]}요일 하루 시간표`} value={editingSet.days[day] ?? ''} onChange={event => changeSet({ ...editingSet, days: { ...editingSet.days, [day]: event.target.value || null } })}><option value="">수업 없음</option>{schoolPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>)}</div>
     </> : <p>선택된 주간 세트가 없습니다.</p>}</div> : <div className="editor-content">{active ? <>
-      <label className="editor-preset">{school?.name} · 하루 시간표<select value={active.id} onChange={event => selectPreset(event.target.value)}>{schoolPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
+      <label className="editor-preset">{school?.name} · 하루 시간표<select value={active.id} onChange={event => setEditingPresetId(event.target.value)}>{schoolPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
       <ItemEditor preset={active} onSave={saveItem} onDelete={deleteItem} onMove={moveItem} />
     </> : <><p>선택된 하루 시간표가 없습니다.</p><button className="primary" type="button" onClick={addPreset}>시간표 만들기</button></>}</div>}
     {page === 'settings' && <footer className="app-version">버전 {version} · 빌드 {__BUILD_TIME__}</footer>}
