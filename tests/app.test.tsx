@@ -3,6 +3,7 @@ import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library
 import App from '../src/App'
 import { useWakeLock } from '../src/hooks'
 import { getScheduleState } from '../src/schedule'
+import { mondayKey, presetForDate } from '../src/planner'
 import { exportAppData, importAppData, loadAppData, saveAppData, validateAppData } from '../src/storage'
 import { emptySchedules, type SchedulePreset } from '../src/types'
 import { version } from '../package.json'
@@ -105,6 +106,49 @@ describe('로컬 저장과 백업', () => {
     const empty = { ...first, presets: [], settings: { ...first.settings, activePresetId: null } }
     expect(importAppData(exportAppData(empty)).presets).toEqual([])
   })
+  it('기존 데이터와 백업의 프리셋·항목 ID를 유지하고 첫 저장 전 사본을 남긴다', () => {
+    const current = loadAppData()
+    const legacy = { ...current, settings: { ...current.settings, activePresetId: preset.id }, presets: [preset] } as Record<string, unknown>
+    Reflect.deleteProperty(legacy, 'schools')
+    Reflect.deleteProperty(legacy.settings as Record<string, unknown>, 'activeSchoolId')
+    const raw = JSON.stringify(legacy)
+    localStorage.setItem('school-clock-data', raw)
+    const migrated = loadAppData()
+    expect(migrated.presets[0].id).toBe('normal')
+    expect(migrated.presets[0].schedules.monday[0].id).toBe('one')
+    expect(migrated.schools[0].defaultDays.monday).toBe('normal')
+    saveAppData(migrated)
+    expect(localStorage.getItem('school-clock-data-before-schools')).toBe(raw)
+    expect(loadAppData().presets[0].schedules.monday[0].id).toBe('one')
+    const imported = importAppData(JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), data: legacy }))
+    expect(imported.schools[0].defaultDays.friday).toBe('normal')
+  })
+})
+
+describe('학교별 적용 규칙', () => {
+  it('월초 주말과 달 경계를 넘어 격주가 이어지고 주·날짜 예외가 우선한다', () => {
+    const data = loadAppData()
+    const schoolId = data.schools[0].id
+    const first = { ...preset, schoolId }
+    const second = { ...preset, id: 'short', name: '40분', schoolId }
+    const school = {
+      ...data.schools[0],
+      defaultDays: { ...data.schools[0].defaultDays, monday: first.id, tuesday: first.id },
+      rotation: { weekStart: '2026-08-31', firstPresetId: first.id, secondPresetId: second.id },
+      weekOverrides: { '2026-09-07': { ...data.schools[0].defaultDays, monday: first.id, tuesday: second.id } },
+      dateOverrides: { '2026-09-08': first.id }
+    }
+    const planned = { ...data, presets: [first, second], schools: [school] }
+    expect(mondayKey('2026-09-01')).toBe('2026-08-31')
+    expect(presetForDate(planned, new Date(2026, 8, 1)).preset?.id).toBe(first.id)
+    expect(presetForDate(planned, new Date(2026, 8, 14)).preset?.id).toBe(first.id)
+    expect(presetForDate(planned, new Date(2026, 8, 7)).preset?.id).toBe(first.id)
+    expect(presetForDate(planned, new Date(2026, 8, 8)).preset?.id).toBe(first.id)
+    Reflect.deleteProperty(school.dateOverrides, '2026-09-08')
+    expect(presetForDate(planned, new Date(2026, 8, 8)).preset?.id).toBe(second.id)
+    Reflect.deleteProperty(school.weekOverrides, '2026-09-07')
+    expect(presetForDate(planned, new Date(2026, 8, 8)).preset?.id).toBe(second.id)
+  })
 })
 
 describe('화면과 기기 기능', () => {
@@ -160,18 +204,19 @@ describe('화면과 기기 기능', () => {
     unmount()
     Reflect.deleteProperty(navigator, 'storage')
   })
-  it('프리셋을 바꾸면 시계 화면의 현재 교시가 바로 바뀐다', () => {
+  it('요일 기본 시간표를 바꾸면 시계 화면의 현재 교시가 바로 바뀐다', () => {
     vi.useFakeTimers()
     vi.setSystemTime(monday(9, 0))
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     const other: SchedulePreset = { ...preset, id: 'other', name: '시험', schedules: { ...emptySchedules(), monday: [{ id: 'exam', label: '시험', type: 'class', startTime: '08:00', endTime: '10:00' }] } }
     const data = loadAppData()
-    saveAppData({ ...data, presets: [preset, other], settings: { ...data.settings, activePresetId: preset.id, wakeLockEnabled: false } })
+    const schoolId = data.schools[0].id
+    saveAppData({ ...data, presets: [{ ...preset, schoolId }, { ...other, schoolId }], schools: [{ ...data.schools[0], defaultDays: { ...data.schools[0].defaultDays, monday: preset.id } }], settings: { ...data.settings, activePresetId: preset.id, wakeLockEnabled: false } })
     render(<App />)
     expect(screen.getByText('1교시')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
     expect(screen.getByText(`버전 ${version} · 빌드 test`)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('현재 프리셋'), { target: { value: 'other' } })
+    fireEvent.change(screen.getByLabelText('월요일 기본 시간표'), { target: { value: 'other' } })
     fireEvent.click(screen.getByRole('button', { name: /시계/ }))
     expect(screen.getByText('시험')).toBeTruthy()
   })
