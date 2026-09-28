@@ -28,7 +28,7 @@
   --danger: #ffaaa5;
 }
 * { box-sizing: border-box; }
-html, body, #root { min-width: 280px; min-height: 100%; margin: 0; }
+html, body, #root { min-width: 280px; min-height: 100%; margin: 0; touch-action: pan-y; }
 body { background: var(--background); color: var(--ink); }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
