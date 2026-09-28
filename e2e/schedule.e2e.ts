@@ -1,5 +1,24 @@
 import { expect, test } from '@playwright/test'
 
+test('모바일에서 확대를 막아도 설정 화면은 세로로 스크롤된다', async ({ page, browserName }) => {
+  await page.goto('/')
+  if (browserName === 'chromium') {
+    const client = await page.context().newCDPSession(page)
+    await client.send('Input.synthesizePinchGesture', { x: 160, y: 250, scaleFactor: 2, relativeSpeed: 800 })
+    await expect.poll(() => page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(1)
+  } else {
+    const prevented = await page.evaluate(() => {
+      const event = new Event('gesturestart', { bubbles: true, cancelable: true })
+      document.dispatchEvent(event)
+      return event.defaultPrevented
+    })
+    expect(prevented).toBe(true)
+  }
+  await page.getByRole('button', { name: '설정 열기' }).click()
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+})
+
 test('모바일 하루 시간표의 입력·행 배치와 추가·수정·삭제', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: '설정 열기' }).click()
