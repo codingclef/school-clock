@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useClock, useWakeLock } from './hooks'
 import { formatDuration, getScheduleState, sortItems, toMinutes, validateItems } from './schedule'
 import { exportAppData, importAppData, loadAppData, saveAppData, updatePreset } from './storage'
@@ -24,13 +24,6 @@ const endAfter = (startTime: string, duration: number) => {
 const blurOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
   if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) event.currentTarget.blur()
 }
-const showTimePicker = (input: HTMLInputElement | null) => {
-  if (!input) return
-  input.focus()
-  try { input.showPicker() } catch { /* Focus still exposes the native control where showPicker is unavailable. */ }
-}
-const openTimePicker = (event: MouseEvent<HTMLInputElement>) => showTimePicker(event.currentTarget)
-
 function Status({ now, preset, showRemainingTime }: { now: Date; preset?: SchedulePreset; showRemainingTime: boolean }) {
   const state = getScheduleState(now, preset)
   let title = ''
@@ -84,7 +77,7 @@ function TimeWheel({ active, label, options, value, suffix, onChange }: { active
   }}>{options.map((option, index) => <button key={option} type="button" role="option" aria-selected={option === value} aria-label={`${option}${suffix}`} onClick={() => { clearTimeout(scrollTimer.current); if (wheel.current) wheel.current.scrollTop = index * 44; onChange(option) }}>{option}</button>)}</div></div>
 }
 
-function StartTimePicker({ open, initialValue, onClose, onConfirm }: { open: boolean; initialValue: string; onClose: () => void; onConfirm: (value: string) => void }) {
+function TimePicker({ open, title, initialValue, onClose, onConfirm }: { open: boolean; title: string; initialValue: string; onClose: () => void; onConfirm: (value: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const pickerValue = initialValue || '09:00'
   const [value, setValue] = useState(pickerValue)
@@ -100,9 +93,9 @@ function StartTimePicker({ open, initialValue, onClose, onConfirm }: { open: boo
   }, [open, pickerValue])
   const hour = value.slice(0, 2)
   const minute = value.slice(3, 5)
-  return <dialog ref={dialog} className="time-picker-dialog" aria-labelledby="time-picker-title" onCancel={event => { event.preventDefault(); onClose() }} onClose={onClose}>
+  return <dialog ref={dialog} className="time-picker-dialog" aria-label={title} onCancel={event => { event.preventDefault(); onClose() }} onClose={onClose}>
     <div className="time-picker-panel">
-      <header><button type="button" className="time-picker-cancel" onClick={onClose}>취소</button><strong id="time-picker-title">시작시간</strong><button type="button" className="time-picker-done" onClick={() => { onConfirm(value); onClose() }}>완료</button></header>
+      <header><button type="button" className="time-picker-cancel" onClick={onClose}>취소</button><strong>{title}</strong><button type="button" className="time-picker-done" onClick={() => { onConfirm(value); onClose() }}>완료</button></header>
       <div className="time-wheels"><TimeWheel active={open} label="시" options={hourOptions} value={hour} suffix="시" onChange={next => setValue(`${next}:${minute}`)} /><TimeWheel active={open} label="분 · 5분 단위" options={minuteOptions} value={minute} suffix="분" onChange={next => setValue(`${hour}:${next}`)} /></div>
     </div>
   </dialog>
@@ -119,7 +112,7 @@ function ItemEditor({ preset, onSave, onDelete, onMove }: {
   const [draft, setDraft] = useState<Omit<ScheduleItem, 'id'>>({ label: '', type: 'class', startTime: '', endTime: '' })
   const [selectedDuration, setSelectedDuration] = useState<number | null>(null)
   const [error, setError] = useState('')
-  const [startPickerOpen, setStartPickerOpen] = useState(false)
+  const [timePicker, setTimePicker] = useState<'start' | 'end' | null>(null)
   const items = sortItems(preset.items)
   const customDuration = selectedDuration !== null && !durationPresets.some(duration => duration === selectedDuration) ? selectedDuration : ''
   const reset = () => {
@@ -127,14 +120,20 @@ function ItemEditor({ preset, onSave, onDelete, onMove }: {
     setDraft({ label: '', type: 'class', startTime: '', endTime: '' })
     setSelectedDuration(null)
     setError('')
+    setTimePicker(null)
   }
-  useEffect(() => { reset(); setReordering(false); setStartPickerOpen(false) }, [preset.id])
+  useEffect(() => { reset(); setReordering(false) }, [preset.id])
   const changeStartTime = (startTime: string) => {
     const currentDuration = toMinutes(draft.endTime) - toMinutes(draft.startTime)
     const duration = selectedDuration ?? currentDuration
     const endTime = duration > 0 ? endAfter(startTime, duration) : draft.endTime
     setDraft({ ...draft, startTime, endTime })
     if (selectedDuration !== null && !endTime) setSelectedDuration(null)
+  }
+  const changeEndTime = (endTime: string) => {
+    setDraft({ ...draft, endTime })
+    setSelectedDuration(null)
+    setError('')
   }
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -169,11 +168,11 @@ function ItemEditor({ preset, onSave, onDelete, onMove }: {
       <div className="field-grid">
         <label>이름<input value={draft.label} onChange={event => setDraft({ ...draft, label: event.target.value })} placeholder="예: 1교시, 점심시간" required maxLength={40} /></label>
         <fieldset className="type-choice"><legend>종류</legend><div><button type="button" aria-pressed={draft.type === 'class'} onClick={() => setDraft({ ...draft, type: 'class' })}>수업/활동</button><button type="button" aria-pressed={draft.type === 'break'} onClick={() => setDraft({ ...draft, type: 'break' })}>쉬는 시간</button></div></fieldset>
-        <div className="start-time-control"><span>시작</span><button type="button" className={draft.startTime ? '' : 'time-placeholder'} aria-label="시작시간 선택" onClick={() => setStartPickerOpen(true)}>{draft.startTime || '시간 선택'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></button></div>
-        <label>종료<span className="time-field"><span aria-hidden="true" className={draft.endTime ? '' : 'time-placeholder'}>{draft.endTime || '시간 선택'}</span><input type="time" value={draft.endTime} onClick={openTimePicker} onChange={event => { setDraft({ ...draft, endTime: event.target.value }); setSelectedDuration(null) }} required /></span></label>
+        <div className="time-control"><span>시작</span><button type="button" className={draft.startTime ? '' : 'time-placeholder'} aria-label="시작시간 선택" onClick={() => setTimePicker('start')}>{draft.startTime || '시간 선택'}</button></div>
+        <div className="time-control"><span>종료</span><button type="button" className={draft.endTime ? '' : 'time-placeholder'} aria-label="종료시간 선택" onClick={() => setTimePicker('end')}>{draft.endTime || '시간 선택'}</button></div>
       </div>
-      <StartTimePicker open={startPickerOpen} initialValue={draft.startTime || '09:00'} onClose={() => setStartPickerOpen(false)} onConfirm={changeStartTime} />
-      <fieldset className="duration-shortcuts"><legend>종료시간 빠른 입력</legend><div>{durationPresets.map(duration => <button key={duration} type="button" aria-pressed={selectedDuration === duration} disabled={!endAfter(draft.startTime, duration)} onClick={() => { setDraft({ ...draft, endTime: endAfter(draft.startTime, duration) }); setSelectedDuration(duration); setError('') }}>+{duration}분</button>)}<label className="duration-custom"><span className="visually-hidden">사용자 입력 분</span><input type="number" inputMode="numeric" min="1" max="1439" placeholder="직접" value={customDuration} onChange={event => { const duration = Number(event.target.value); if (!event.target.value) return setSelectedDuration(null); if (!Number.isInteger(duration) || duration < 1) return; setSelectedDuration(duration); const endTime = endAfter(draft.startTime, duration); if (endTime) { setDraft({ ...draft, endTime }); setError('') } else if (draft.startTime) setError('종료시간은 같은 날 안에서 계산되어야 합니다.') }} /><span>분</span></label></div></fieldset>
+      <TimePicker open={timePicker !== null} title={timePicker === 'end' ? '종료시간' : '시작시간'} initialValue={timePicker === 'end' ? draft.endTime || draft.startTime || '09:00' : draft.startTime || '09:00'} onClose={() => setTimePicker(null)} onConfirm={timePicker === 'end' ? changeEndTime : changeStartTime} />
+      <fieldset className="duration-shortcuts"><legend>종료시간 빠른 입력</legend><div>{durationPresets.map(duration => <button key={duration} type="button" aria-pressed={selectedDuration === duration} disabled={!endAfter(draft.startTime, duration)} onClick={() => { setDraft({ ...draft, endTime: endAfter(draft.startTime, duration) }); setSelectedDuration(duration); setError('') }}>+{duration}분</button>)}<label className="duration-custom"><span className="duration-custom-label">직접 입력</span><span className="duration-custom-value"><input aria-label="사용자 입력 분" type="number" inputMode="numeric" min="1" max="1439" placeholder="20" value={customDuration} onChange={event => { const duration = Number(event.target.value); if (!event.target.value) return setSelectedDuration(null); if (!Number.isInteger(duration) || duration < 1) return; setSelectedDuration(duration); const endTime = endAfter(draft.startTime, duration); if (endTime) { setDraft({ ...draft, endTime }); setError('') } else if (draft.startTime) setError('종료시간은 같은 날 안에서 계산되어야 합니다.') }} /><span>분</span></span></label></div></fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions"><button className="primary" type="submit">{editingId ? '변경 저장' : '항목 추가'}</button>{editingId && <button type="button" onClick={reset}>취소</button>}</div>
     </form></>}
