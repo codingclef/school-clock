@@ -177,11 +177,11 @@ describe('화면과 기기 기능', () => {
   it('방향 전환을 저장하고 재진입 시 유지한다', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     const { unmount } = render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: '세로 보기' }))
-    expect(loadAppData().settings.clockOrientation).toBe('portrait')
+    fireEvent.click(screen.getByRole('button', { name: '오른쪽 가로' }))
+    expect(loadAppData().settings.clockOrientation).toBe('landscape-right')
     unmount()
     render(<App />)
-    expect(screen.getByRole('button', { name: '가로 보기' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '오른쪽 가로' }).getAttribute('aria-pressed')).toBe('true')
   })
   it('설정 진입 시 저장공간 보호를 한 번 요청한다', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))

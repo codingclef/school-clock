@@ -36,10 +36,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .clock-page { position: relative; width: 100%; min-height: 100dvh; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); overflow: hidden; background: var(--background); }
 .clock-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .clock-controls { display: flex; align-items: center; gap: 6px; }
-.view-button { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
-.view-button svg { width: 30px; height: 30px; }
-.view-button:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
-.view-button:active { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.orientation-controls { display: flex; }
+.orientation-button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); }
+.orientation-button::before { content: ''; position: absolute; width: 32px; height: 32px; border-radius: 50%; }
+.orientation-button[aria-pressed='true'] { color: var(--accent); }
+.orientation-button[aria-pressed='true']::before { background: var(--surface); box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 18%, transparent); }
+.orientation-button:hover::before { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.orientation-button svg { position: relative; width: 21px; height: 21px; }
 .date { color: var(--muted); font-size: clamp(1.1rem, 2.5vw, 2rem); font-weight: 600; white-space: nowrap; }
 .icon-button { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
 .icon-button svg { width: 21px; height: 21px; }
@@ -56,19 +59,24 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .clock-time { display: block; font-family: "Avenir Next", "Trebuchet MS", "Apple SD Gothic Neo", sans-serif; font-size: min(19vw, 45dvh, 34rem); font-size: min(21.5cqw, 50dvh, 40rem); font-weight: 750; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; letter-spacing: -0.075em; line-height: 1; }
 .meridiem { position: absolute; left: 0; bottom: 100%; margin-bottom: 4px; color: var(--accent); font-family: "Avenir Next", "Trebuchet MS", sans-serif; font-size: clamp(1.1rem, min(4.5vw, 9dvh), 5rem); font-size: clamp(1.1rem, min(4.5cqw, 9dvh), 5rem); font-weight: 800; letter-spacing: -0.05em; }
 .setup-link { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); border: 0; border-bottom: 1px solid currentColor; background: transparent; color: var(--accent); padding: 8px 2px; font-weight: 650; }
-@media (max-width: 360px) { .status-main { font-size: 1.1rem; } }
+@media (max-width: 360px) { .view-portrait .clock-header { display: grid; gap: 0; } .view-portrait .clock-controls { justify-self: end; } .status-main { font-size: 1.1rem; } }
 @media (max-height: 430px) { .status { margin-top: 0; gap: 2px; } .plan-context { margin-top: 0; font-size: 0.75rem; } .status-main { font-size: 1.15rem; } .remaining { font-size: 1rem; } }
-@media (max-height: 430px) and (orientation: landscape) { .clock-center { top: 160px; } .clock-time { font-size: min(19vw, 46dvh); font-size: min(21cqw, 46dvh); } .view-landscape .status { gap: 4px; } .view-landscape .status-main { font-size: clamp(1.5rem, 4.2dvw, 2.5rem); } .view-landscape .remaining { font-size: clamp(1.25rem, 3.4dvw, 2rem); } }
+@media (max-height: 430px) and (orientation: landscape) { .clock-center { top: 160px; } .clock-time { font-size: min(19vw, 46dvh); font-size: min(21cqw, 46dvh); } :is(.view-landscape-left, .view-landscape-right) .status { gap: 4px; } :is(.view-landscape-left, .view-landscape-right) .status-main { font-size: clamp(1.5rem, 4.2dvw, 2.5rem); } :is(.view-landscape-left, .view-landscape-right) .remaining { font-size: clamp(1.25rem, 3.4dvw, 2rem); } }
 @media (orientation: portrait) {
-  .view-landscape { position: fixed; top: 0; left: 100dvw; width: 100dvh; height: 100dvw; min-height: 0; transform-origin: top left; transform: rotate(90deg); padding: max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-top)); }
-  .view-landscape .date { font-size: clamp(1.1rem, 2.5dvh, 2rem); }
-  .view-landscape .status { margin-top: 0; gap: 4px; }
-  .view-landscape .status-main { font-size: clamp(1.5rem, 4.2dvh, 2.5rem); }
-  .view-landscape .remaining { font-size: clamp(1.25rem, 3.4dvh, 2rem); }
-  .view-landscape .clock-center { top: 160px; left: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-bottom)); }
-  .view-landscape .clock-time { font-size: min(21cqw, 46dvw); }
-  .view-landscape .meridiem { font-size: clamp(1.1rem, min(4.5cqw, 9dvw), 5rem); }
-  .view-landscape .setup-link { bottom: max(24px, env(safe-area-inset-left)); }
+  :is(.view-landscape-left, .view-landscape-right) { position: fixed; width: 100dvh; height: 100dvw; min-height: 0; transform-origin: top left; }
+  .view-landscape-left { top: 0; left: 100dvw; transform: rotate(90deg); padding: max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-top)); }
+  .view-landscape-right { top: 100dvh; left: 0; transform: rotate(-90deg); padding: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)); }
+  :is(.view-landscape-left, .view-landscape-right) .date { font-size: clamp(1.1rem, 2.5dvh, 2rem); }
+  :is(.view-landscape-left, .view-landscape-right) .status { margin-top: 0; gap: 4px; }
+  :is(.view-landscape-left, .view-landscape-right) .status-main { font-size: clamp(1.5rem, 4.2dvh, 2.5rem); }
+  :is(.view-landscape-left, .view-landscape-right) .remaining { font-size: clamp(1.25rem, 3.4dvh, 2rem); }
+  :is(.view-landscape-left, .view-landscape-right) .clock-center { top: 160px; }
+  .view-landscape-left .clock-center { left: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-bottom)); }
+  .view-landscape-right .clock-center { left: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-top)); }
+  :is(.view-landscape-left, .view-landscape-right) .clock-time { font-size: min(21cqw, 46dvw); }
+  :is(.view-landscape-left, .view-landscape-right) .meridiem { font-size: clamp(1.1rem, min(4.5cqw, 9dvw), 5rem); }
+  .view-landscape-left .setup-link { bottom: max(24px, env(safe-area-inset-left)); }
+  .view-landscape-right .setup-link { bottom: max(24px, env(safe-area-inset-right)); }
 }
 @media (orientation: landscape) {
   .view-portrait { position: fixed; top: 100dvh; left: 0; width: 100dvh; height: 100dvw; min-height: 0; transform-origin: top left; transform: rotate(-90deg); padding: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)); }

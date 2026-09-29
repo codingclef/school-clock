@@ -2,14 +2,19 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type M
 import { useClock, useWakeLock } from './hooks'
 import { formatDuration, getScheduleState, sortItems, toMinutes, validateItems } from './schedule'
 import { exportAppData, importAppData, loadAppData, saveAppData, updatePreset } from './storage'
-import { blankDays, createPreset, createSchool, createSet, weekdayNames, weekdays, type AppData, type ScheduleItem, type SchedulePreset, type School, type WeeklySet } from './types'
+import { blankDays, createPreset, createSchool, createSet, weekdayNames, weekdays, type AppData, type ClockOrientation, type ScheduleItem, type SchedulePreset, type School, type WeeklySet } from './types'
 import { presetForDate } from './planner'
 import SchoolPlanner from './SchoolPlanner'
 import { version } from '../package.json'
 
 type Page = 'clock' | 'settings' | 'school' | 'editor' | 'weekset'
 const two = (value: number) => String(value).padStart(2, '0')
-const durationPresets = [40, 45, 50, 60] as const
+const durationPresets = [10, 30, 35, 40, 45, 50, 60] as const
+const orientationOptions = [
+  { value: 'landscape-left', label: '왼쪽 가로' },
+  { value: 'portrait', label: '세로' },
+  { value: 'landscape-right', label: '오른쪽 가로' }
+] as const
 const endAfter = (startTime: string, duration: number) => {
   const end = toMinutes(startTime) + duration
   return Number.isFinite(end) && end < 1440 ? `${two(Math.floor(end / 60))}:${two(end % 60)}` : ''
@@ -17,9 +22,12 @@ const endAfter = (startTime: string, duration: number) => {
 const blurOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
   if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) event.currentTarget.blur()
 }
-const openTimePicker = (event: MouseEvent<HTMLInputElement>) => {
-  try { event.currentTarget.showPicker() } catch { event.currentTarget.focus() }
+const showTimePicker = (input: HTMLInputElement | null) => {
+  if (!input) return
+  input.focus()
+  try { input.showPicker() } catch { /* Focus still exposes the native control where showPicker is unavailable. */ }
 }
+const openTimePicker = (event: MouseEvent<HTMLInputElement>) => showTimePicker(event.currentTarget)
 
 function Status({ now, preset, showRemainingTime }: { now: Date; preset?: SchedulePreset; showRemainingTime: boolean }) {
   const state = getScheduleState(now, preset)
@@ -62,6 +70,7 @@ function ItemEditor({ preset, onSave, onDelete, onMove }: {
   const [draft, setDraft] = useState<Omit<ScheduleItem, 'id'>>({ label: '', type: 'class', startTime: '', endTime: '' })
   const [selectedDuration, setSelectedDuration] = useState<number | null>(null)
   const [error, setError] = useState('')
+  const endInput = useRef<HTMLInputElement>(null)
   const items = sortItems(preset.items)
   const reset = () => {
     setEditingId(null)
@@ -103,10 +112,10 @@ function ItemEditor({ preset, onSave, onDelete, onMove }: {
       <div className="field-grid">
         <label>이름<input value={draft.label} onChange={event => setDraft({ ...draft, label: event.target.value })} placeholder="예: 1교시, 점심시간" required maxLength={40} /></label>
         <label>종류<select value={draft.type} onChange={event => setDraft({ ...draft, type: event.target.value as ScheduleItem['type'] })}><option value="class">수업/활동</option><option value="break">쉬는 시간</option></select></label>
-        <label>시작<span className="time-field"><span aria-hidden="true" className={draft.startTime ? '' : 'time-placeholder'}>{draft.startTime || '시간 선택'}</span><input type="time" value={draft.startTime} onClick={openTimePicker} onChange={event => { const startTime = event.target.value; const currentDuration = toMinutes(draft.endTime) - toMinutes(draft.startTime); const duration = selectedDuration ?? currentDuration; const endTime = duration > 0 ? endAfter(startTime, duration) : draft.endTime; setDraft({ ...draft, startTime, endTime }); if (selectedDuration !== null && !endTime) setSelectedDuration(null) }} required /></span></label>
-        <label>종료<span className="time-field"><span aria-hidden="true" className={draft.endTime ? '' : 'time-placeholder'}>{draft.endTime || '시간 선택'}</span><input type="time" value={draft.endTime} onClick={openTimePicker} onChange={event => { setDraft({ ...draft, endTime: event.target.value }); setSelectedDuration(null) }} required /></span></label>
+        <label>시작<span className="time-field"><span aria-hidden="true" className={draft.startTime ? '' : 'time-placeholder'}>{draft.startTime || '시간 선택'}</span><input type="time" step="300" value={draft.startTime} onClick={openTimePicker} onChange={event => { const startTime = event.target.value; const currentDuration = toMinutes(draft.endTime) - toMinutes(draft.startTime); const duration = selectedDuration ?? currentDuration; const endTime = duration > 0 ? endAfter(startTime, duration) : draft.endTime; setDraft({ ...draft, startTime, endTime }); if (selectedDuration !== null && !endTime) setSelectedDuration(null) }} required /></span></label>
+        <label>종료<span className="time-field"><span aria-hidden="true" className={draft.endTime ? '' : 'time-placeholder'}>{draft.endTime || '시간 선택'}</span><input ref={endInput} type="time" value={draft.endTime} onClick={openTimePicker} onChange={event => { setDraft({ ...draft, endTime: event.target.value }); setSelectedDuration(null) }} required /></span></label>
       </div>
-      <fieldset className="duration-shortcuts"><legend>종료시간 빠른 입력</legend><div>{durationPresets.map(duration => <button key={duration} type="button" aria-pressed={selectedDuration === duration} disabled={!endAfter(draft.startTime, duration)} onClick={() => { setDraft({ ...draft, endTime: endAfter(draft.startTime, duration) }); setSelectedDuration(duration); setError('') }}>+{duration}분</button>)}</div></fieldset>
+      <fieldset className="duration-shortcuts"><legend>종료시간 빠른 입력</legend><div>{durationPresets.map(duration => <button key={duration} type="button" aria-pressed={selectedDuration === duration} disabled={!endAfter(draft.startTime, duration)} onClick={() => { setDraft({ ...draft, endTime: endAfter(draft.startTime, duration) }); setSelectedDuration(duration); setError('') }}>+{duration}분</button>)}<button type="button" aria-pressed={selectedDuration === null && Boolean(draft.endTime)} onClick={() => { setSelectedDuration(null); setError(''); showTimePicker(endInput.current) }}>사용자 입력</button></div></fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions"><button className="primary" type="submit">{editingId ? '변경 저장' : '항목 추가'}</button>{editingId && <button type="button" onClick={reset}>취소</button>}</div>
     </form></>}
@@ -125,7 +134,7 @@ export default function App() {
   const [storageStatus, setStorageStatus] = useState<'checking' | 'persistent' | 'temporary' | 'unsupported'>('checking')
   const fileInput = useRef<HTMLInputElement>(null)
   const persistenceRequested = useRef(false)
-  const initialOrientation = useRef<'portrait' | 'landscape'>(window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait')
+  const initialOrientation = useRef<ClockOrientation>(window.innerWidth >= window.innerHeight ? 'landscape-left' : 'portrait')
   const clockOrientation = data.settings.clockOrientation ?? initialOrientation.current
   const use24HourClock = data.settings.clockFormat === '24h'
   const displayHour = two(use24HourClock ? now.getHours() : now.getHours() % 12 || 12)
@@ -285,12 +294,11 @@ export default function App() {
   return page === 'clock' ? <main className={`clock-page view-${clockOrientation}`}>
     <header className="clock-header">
       <div className="date">{now.getFullYear()}년 {now.getMonth() + 1}월 {now.getDate()}일 ({['일', '월', '화', '수', '목', '금', '토'][now.getDay()]})</div>
-      <div className="clock-controls"><button className="view-button" type="button" aria-label={clockOrientation === 'portrait' ? '가로 보기' : '세로 보기'} title={clockOrientation === 'portrait' ? '가로 보기' : '세로 보기'} onClick={() => commit(current => ({ ...current, settings: { ...current.settings, clockOrientation: clockOrientation === 'portrait' ? 'landscape' : 'portrait' } }))}>
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M6.5 11a10.5 10.5 0 0 1 19 0"/><path d="m22.3 8.8 3.2 2.2 1.1-3.4"/>
-          {clockOrientation === 'portrait' ? <><rect x="5" y="15" width="22" height="12" rx="2.5"/><path d="M23.5 19.5v3"/></> : <><rect x="10" y="13" width="12" height="16" rx="2.5"/><path d="M14.5 25.5h3"/></>}
+      <div className="clock-controls"><div className="orientation-controls" role="group" aria-label="화면 방향">{orientationOptions.map(option => <button className="orientation-button" key={option.value} type="button" aria-label={option.label} aria-pressed={clockOrientation === option.value} title={option.label} onClick={() => commit(current => ({ ...current, settings: { ...current.settings, clockOrientation: option.value } }))}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {option.value === 'portrait' ? <rect x="8" y="3" width="8" height="18" rx="2"/> : <><rect x="3" y="10" width="18" height="11" rx="2"/>{option.value === 'landscape-left' ? <><path d="M20 8A8 8 0 0 0 6 4.8"/><path d="m3.7 3.2 2.4 1.7 1.7-2.5"/></> : <><path d="M4 8a8 8 0 0 1 14-3.2"/><path d="m20.3 3.2-2.4 1.7-1.7-2.5"/></>}</>}
         </svg>
-      </button>
+      </button>)}</div>
       <button className="icon-button" type="button" aria-label="설정 열기" onClick={() => { requestPersistenceOnce(); setPage('settings') }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l-1.86 1.86a1.7 1.7 0 0 0-1.88-.34l-1.16.48a1.7 1.7 0 0 0-1.04 1.56v.06h-2.6v-.06a1.7 1.7 0 0 0-1.04-1.56L9 18.4a1.7 1.7 0 0 0-1.88.34l-1.86-1.86A1.7 1.7 0 0 0 5.6 15l-.48-1.16A1.7 1.7 0 0 0 3.56 12.8H3.5v-2.6h.06a1.7 1.7 0 0 0 1.56-1.04L5.6 8a1.7 1.7 0 0 0-.34-1.88l1.86-1.86A1.7 1.7 0 0 0 9 4.6l1.16-.48A1.7 1.7 0 0 0 11.2 2.56V2.5h2.6v.06a1.7 1.7 0 0 0 1.04 1.56L16 4.6a1.7 1.7 0 0 0 1.88-.34l1.86 1.86A1.7 1.7 0 0 0 19.4 8l.48 1.16a1.7 1.7 0 0 0 1.56 1.04h.06v2.6h-.06a1.7 1.7 0 0 0-1.56 1.04z"/></svg></button>
       </div>
     </header>
