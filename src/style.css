@@ -1,16 +1,16 @@
 :root {
   font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   color: #1c2925;
-  background: #f4f1e9;
+  background: #ffffff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --background: #f4f1e9;
+  --background: #ffffff;
   --ink: #1c2925;
   --muted: #56645e;
   --rule: #cbd2c9;
   --accent: #315f49;
-  --surface: #faf8f2;
+  --surface: #ffffff;
   --panel-strong: #e8efe9;
   --accent-wash: #e3eee6;
   --danger: #a43b30;
