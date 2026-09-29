@@ -142,12 +142,12 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
 .duration-shortcuts button { min-width: 0; min-height: 44px; padding: 6px 2px; border: 1px solid var(--rule); border-radius: 9px; background: transparent; color: var(--ink); font-size: .78rem; font-weight: 700; }
 .duration-shortcuts button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-wash); color: var(--accent); }
 .duration-shortcuts button:disabled { opacity: .4; cursor: default; }
-.duration-custom { display: grid; min-width: 0; min-height: 44px; overflow: hidden; padding: 4px 5px 3px; border: 1px dashed var(--accent); border-radius: 9px; background: var(--accent-wash); }
-.duration-custom:focus-within { border-style: solid; outline: 2px solid var(--accent); outline-offset: 1px; }
-.duration-custom-label { color: var(--accent); text-align: center; font-size: .58rem; font-weight: 800; line-height: 1; }
-.duration-custom-value { display: flex; align-items: center; justify-content: center; min-width: 0; color: var(--muted); font-size: .7rem; font-weight: 750; }
-.duration-custom input { width: 3ch; min-width: 0; height: 22px; padding: 0 2px 0 0; border: 0; outline: 0; background: transparent; color: var(--ink); text-align: right; font-size: .82rem; font-weight: 800; appearance: textfield; }
+.duration-custom { display: flex; align-items: center; min-width: 0; min-height: 44px; overflow: hidden; border: 1px solid var(--rule); border-radius: 9px; color: var(--ink); font-size: .75rem; font-weight: 700; }
+.duration-custom:focus-within { border-color: var(--accent); background: var(--accent-wash); }
+.duration-custom input { width: 100%; min-width: 0; height: 42px; padding: 0 2px 0 8px; border: 0; outline: 0; background: transparent; color: var(--ink); text-align: right; font-size: .8rem; font-weight: 700; appearance: textfield; }
+.duration-custom input::placeholder { color: var(--muted); opacity: 1; }
 .duration-custom input::-webkit-inner-spin-button { appearance: none; }
+.duration-custom > span:last-child { padding-right: 8px; color: var(--ink); }
 .form-actions { display: flex; gap: 8px; }
 .form-actions .primary { flex: 1; }
 .form-actions > button:not(.primary) { min-height: 44px; padding: 10px 15px; border: 1px solid var(--rule); border-radius: 10px; background: transparent; color: var(--ink); }
