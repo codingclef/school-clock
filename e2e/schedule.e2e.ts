@@ -1,4 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+const setStart = async (root: Page | Locator, time: string) => {
+  await root.getByLabel('시작 시').selectOption(time.slice(0, 2))
+  await root.getByLabel('시작 분').selectOption(time.slice(3, 5))
+}
 
 test('모바일에서 확대를 막아도 설정 화면은 세로로 스크롤된다', async ({ page, browserName }) => {
   await page.goto('/')
@@ -25,25 +30,29 @@ test('종료시간 프리셋으로 계산하고 필요하면 직접 수정한다
   await page.getByRole('button', { name: '내 학교 시간표 관리' }).click()
   await page.getByRole('button', { name: '내 시간표 편집' }).click()
   const form = page.locator('.item-form')
-  const start = form.getByLabel('시작')
   const end = form.getByLabel('종료')
   const shortcuts = form.locator('.duration-shortcuts')
-  await expect(start).toHaveAttribute('step', '300')
+  await expect(form.getByLabel('시작 분')).toBeDisabled()
+  await expect(form.getByRole('button', { name: '수업/활동' })).toHaveAttribute('aria-pressed', 'true')
+  await form.getByRole('button', { name: '쉬는 시간' }).click()
+  await expect(form.getByRole('button', { name: '쉬는 시간' })).toHaveAttribute('aria-pressed', 'true')
+  await form.getByRole('button', { name: '수업/활동' }).click()
   await expect(shortcuts.getByRole('button', { name: '+40분' })).toBeDisabled()
-  const custom = shortcuts.getByRole('button', { name: '사용자 입력' })
+  const custom = shortcuts.getByRole('spinbutton', { name: '사용자 입력 분' })
   await expect(custom).toBeEnabled()
-  await custom.click()
-  await expect(end).toBeFocused()
-  await start.fill('23:30')
+  await custom.fill('20')
+  await setStart(form, '08:40')
+  await expect(end).toHaveValue('09:00')
+  await setStart(form, '23:30')
   await expect(shortcuts.getByRole('button', { name: '+40분' })).toBeDisabled()
-  await start.fill('08:40')
+  await setStart(form, '08:40')
   for (const [minutes, expected] of [[10, '08:50'], [30, '09:10'], [35, '09:15'], [40, '09:20'], [45, '09:25'], [50, '09:30'], [60, '09:40']] as const) {
     const button = shortcuts.getByRole('button', { name: `+${minutes}분` })
     await button.click()
     await expect(end).toHaveValue(expected)
     await expect(button).toHaveAttribute('aria-pressed', 'true')
   }
-  await start.fill('09:00')
+  await setStart(form, '09:00')
   await shortcuts.getByRole('button', { name: '+45분' }).click()
   await expect(end).toHaveValue('09:45')
   await form.getByRole('textbox', { name: '이름' }).fill('1교시')
@@ -55,10 +64,10 @@ test('종료시간 프리셋으로 계산하고 필요하면 직접 수정한다
   await page.getByRole('button', { name: '내 학교 시간표 관리' }).click()
   await page.getByRole('button', { name: '내 시간표 편집' }).click()
   await page.getByRole('button', { name: '1교시 수정' }).click()
-  await form.getByLabel('시작').fill('09:30')
+  await setStart(form, '09:30')
   await expect(form.getByLabel('종료')).toHaveValue('10:15')
   await form.getByLabel('종료').fill('10:20')
-  await form.getByLabel('시작').fill('10:00')
+  await setStart(form, '10:00')
   await expect(form.getByLabel('종료')).toHaveValue('10:50')
   await form.getByRole('button', { name: '변경 저장' }).click()
   await expect(page.locator('.item-row time')).toHaveText('10:00–10:50')
@@ -76,20 +85,19 @@ test('모바일 하루 시간표의 입력·행 배치와 추가·수정·삭제
   const form = page.locator('.item-form')
   const formBox = await form.boundingBox()
   expect(formBox).not.toBeNull()
-  await expect(form.locator('.time-field')).toHaveCount(2)
-  for (const field of await form.locator('.time-field').all()) {
-    await expect(field).toContainText('시간 선택')
+  await expect(form.locator('.time-selects, .time-field')).toHaveCount(2)
+  await expect(form.locator('.time-field')).toContainText('시간 선택')
+  for (const field of await form.locator('.time-selects, .time-field').all()) {
     const box = await field.boundingBox()
     expect(box).not.toBeNull()
     expect(box!.x).toBeGreaterThanOrEqual(formBox!.x)
     expect(box!.x + box!.width).toBeLessThanOrEqual(formBox!.x + formBox!.width + 1)
   }
-  await form.getByLabel('시작').click()
-  await expect(form.getByLabel('시작')).toHaveCSS('opacity', '1')
+  await expect(form.getByLabel('시작 분').locator('option')).toHaveText(['분', '00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'])
 
   const longName = '1교시 수학과 체험활동 프로젝트'
   await form.getByRole('textbox', { name: '이름' }).fill(longName)
-  await form.getByLabel('시작').fill('09:00')
+  await setStart(form, '09:00')
   await form.getByLabel('종료').fill('10:38')
   await form.getByRole('button', { name: '항목 추가' }).click()
 
@@ -120,18 +128,16 @@ test('모바일 하루 시간표의 입력·행 배치와 추가·수정·삭제
   await expect(page.locator('.item-row')).toHaveCount(0)
 })
 
-test('데스크톱에서 시간 선택을 누르면 시간 입력이 보인다', async ({ page }) => {
+test('데스크톱에서도 시작 분은 5분 단위로 선택한다', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
   await page.getByRole('button', { name: '설정 열기' }).click()
   await page.getByRole('button', { name: '내 학교 시간표 관리' }).click()
   await page.getByRole('button', { name: '내 시간표 편집' }).click()
-  const start = page.getByLabel('시작')
-  await start.click()
-  await expect(start).toBeFocused()
-  await expect(start).toHaveCSS('opacity', '1')
-  await start.fill('09:00')
-  await expect(start).toHaveValue('09:00')
+  await setStart(page, '09:35')
+  await expect(page.getByLabel('시작 시')).toHaveValue('09')
+  await expect(page.getByLabel('시작 분')).toHaveValue('35')
+  await expect(page.getByLabel('시작 분').locator('option')).toHaveText(['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'])
 })
 
 test('세 방향을 바로 선택하고 새로고침 후 유지한다', async ({ page }) => {
@@ -260,7 +266,7 @@ test('한글 제목을 저장하고 학교 관리와 시계 적용을 구분한�
   await expect(page.getByRole('combobox', { name: 'A학교 · 하루 시간표' })).toHaveCount(0)
   await expect(page.locator('.editor-intro')).toContainText('45분')
   await page.getByRole('textbox', { name: '이름' }).fill('1교시')
-  await page.getByLabel('시작').fill('09:00')
+  await setStart(page, '09:00')
   await page.getByLabel('종료').fill('09:45')
   await page.getByRole('button', { name: '항목 추가' }).click()
   await page.getByRole('button', { name: 'A학교', exact: true }).click()
@@ -272,7 +278,7 @@ test('한글 제목을 저장하고 학교 관리와 시계 적용을 구분한�
   await page.getByRole('textbox', { name: '새 하루 시간표 이름' }).press('Enter')
   await page.getByRole('button', { name: '40분 편집' }).click()
   await page.getByRole('textbox', { name: '이름' }).fill('단축')
-  await page.getByLabel('시작').fill('09:00')
+  await setStart(page, '09:00')
   await page.getByLabel('종료').fill('09:40')
   await page.getByRole('button', { name: '항목 추가' }).click()
   await page.getByRole('button', { name: 'A학교', exact: true }).click()
