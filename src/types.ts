@@ -1,6 +1,7 @@
 export const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'] as const
 export const weekdayNames = ['월', '화', '수', '목', '금'] as const
 export type Weekday = typeof weekdays[number]
+export type ClockOrientation = 'portrait' | 'landscape-left' | 'landscape-right'
 
 export type ScheduleItem = {
   id: string
@@ -38,7 +39,7 @@ export type AppData = {
     theme: 'light' | 'dark' | 'system'
     wakeLockEnabled: boolean
     showRemainingTime: boolean
-    clockOrientation?: 'portrait' | 'landscape'
+    clockOrientation?: ClockOrientation
     clockFormat?: '12h' | '24h'
   }
   presets: SchedulePreset[]

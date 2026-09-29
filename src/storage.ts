@@ -7,6 +7,7 @@ const MIGRATION_BACKUP_KEY = 'school-clock-data-before-daily-presets'
 const ROTATION_BACKUP_KEY = 'school-clock-data-before-manual-sets'
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const nullableId = (value: unknown) => value === null || typeof value === 'string'
+type StoredSettings = Omit<AppData['settings'], 'clockOrientation'> & { clockOrientation?: AppData['settings']['clockOrientation'] | 'landscape' }
 
 function validateDays(value: unknown): asserts value is DayAssignments {
   if (!object(value) || weekdays.some(day => !nullableId(value[day]))) throw new Error('요일별 시간표 선택이 올바르지 않습니다.')
@@ -25,12 +26,12 @@ function validateItemsData(value: unknown) {
   if (error) throw new Error(error)
 }
 
-function validateSettings(value: unknown): asserts value is AppData['settings'] {
+function validateSettings(value: unknown): asserts value is StoredSettings {
   if (!object(value) || !nullableId(value.activePresetId) ||
       (value.activeSchoolId !== undefined && !nullableId(value.activeSchoolId)) ||
       !['light', 'dark', 'system'].includes(value.theme as string) ||
       typeof value.wakeLockEnabled !== 'boolean' || typeof value.showRemainingTime !== 'boolean' ||
-      (value.clockOrientation !== undefined && !['portrait', 'landscape'].includes(value.clockOrientation as string)) ||
+      (value.clockOrientation !== undefined && !['portrait', 'landscape', 'landscape-left', 'landscape-right'].includes(value.clockOrientation as string)) ||
       (value.clockFormat !== undefined && !['12h', '24h'].includes(value.clockFormat as string))) throw new Error('설정이 올바르지 않습니다.')
 }
 
@@ -171,7 +172,8 @@ function validateCurrent(value: Record<string, unknown>): AppData {
     } as School)
   }
   if ((value.presets as SchedulePreset[]).some(preset => !schoolIds.has(preset.schoolId))) throw new Error('시간표에 연결된 학교가 없습니다.')
-  const settings = value.settings as AppData['settings']
+  const storedSettings = value.settings as StoredSettings
+  const settings: AppData['settings'] = { ...storedSettings, clockOrientation: storedSettings.clockOrientation === 'landscape' ? 'landscape-left' : storedSettings.clockOrientation }
   const activeSchoolId = schoolIds.has(settings.activeSchoolId ?? '') ? settings.activeSchoolId! : cleanSchools[0].id
   const activePresetId = (value.presets as SchedulePreset[]).some(preset => preset.id === settings.activePresetId && preset.schoolId === activeSchoolId)
     ? settings.activePresetId : (value.presets as SchedulePreset[]).find(preset => preset.schoolId === activeSchoolId)?.id ?? null
