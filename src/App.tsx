@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { useClock, useWakeLock } from './hooks'
-import { formatDuration, getScheduleState, sortItems, validateItems } from './schedule'
+import { formatDuration, getScheduleState, sortItems, toMinutes, validateItems } from './schedule'
 import { exportAppData, importAppData, loadAppData, saveAppData, updatePreset } from './storage'
 import { blankDays, createPreset, createSchool, createSet, weekdayNames, weekdays, type AppData, type ScheduleItem, type SchedulePreset, type School, type WeeklySet } from './types'
 import { presetForDate } from './planner'
@@ -9,6 +9,11 @@ import { version } from '../package.json'
 
 type Page = 'clock' | 'settings' | 'school' | 'editor' | 'weekset'
 const two = (value: number) => String(value).padStart(2, '0')
+const durationPresets = [40, 45, 50, 60] as const
+const endAfter = (startTime: string, duration: number) => {
+  const end = toMinutes(startTime) + duration
+  return Number.isFinite(end) && end < 1440 ? `${two(Math.floor(end / 60))}:${two(end % 60)}` : ''
+}
 const blurOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
   if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) event.currentTarget.blur()
 }
@@ -55,11 +60,13 @@ function ItemEditor({ preset, onSave, onDelete, onMove }: {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [reordering, setReordering] = useState(false)
   const [draft, setDraft] = useState<Omit<ScheduleItem, 'id'>>({ label: '', type: 'class', startTime: '', endTime: '' })
+  const [selectedDuration, setSelectedDuration] = useState<number | null>(null)
   const [error, setError] = useState('')
   const items = sortItems(preset.items)
   const reset = () => {
     setEditingId(null)
     setDraft({ label: '', type: 'class', startTime: '', endTime: '' })
+    setSelectedDuration(null)
     setError('')
   }
   useEffect(() => { reset(); setReordering(false) }, [preset.id])
@@ -85,7 +92,7 @@ function ItemEditor({ preset, onSave, onDelete, onMove }: {
             <button type="button" className="item-action move-action" aria-label={`${item.label} 위로 이동`} title="위로 이동" disabled={index === 0} onClick={() => onMove(item.id, -1)}>↑</button>
             <button type="button" className="item-action move-action" aria-label={`${item.label} 아래로 이동`} title="아래로 이동" disabled={index === items.length - 1} onClick={() => onMove(item.id, 1)}>↓</button>
           </> : <>
-            <button type="button" className="item-action" aria-label={`${item.label} 수정`} title="수정" onClick={() => { setEditingId(item.id); setDraft({ label: item.label, type: item.type, startTime: item.startTime, endTime: item.endTime }); setError('') }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4z"/></svg></button>
+            <button type="button" className="item-action" aria-label={`${item.label} 수정`} title="수정" onClick={() => { setEditingId(item.id); setDraft({ label: item.label, type: item.type, startTime: item.startTime, endTime: item.endTime }); setSelectedDuration(null); setError('') }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4z"/></svg></button>
             <button type="button" className="item-action danger" aria-label={`${item.label} 삭제`} title="삭제" onClick={() => onDelete(item.id)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg></button>
           </>}
         </div>
@@ -96,9 +103,10 @@ function ItemEditor({ preset, onSave, onDelete, onMove }: {
       <div className="field-grid">
         <label>이름<input value={draft.label} onChange={event => setDraft({ ...draft, label: event.target.value })} placeholder="예: 1교시, 점심시간" required maxLength={40} /></label>
         <label>종류<select value={draft.type} onChange={event => setDraft({ ...draft, type: event.target.value as ScheduleItem['type'] })}><option value="class">수업/활동</option><option value="break">쉬는 시간</option></select></label>
-        <label>시작<span className="time-field"><span aria-hidden="true" className={draft.startTime ? '' : 'time-placeholder'}>{draft.startTime || '시간 선택'}</span><input type="time" value={draft.startTime} onClick={openTimePicker} onChange={event => setDraft({ ...draft, startTime: event.target.value })} required /></span></label>
-        <label>종료<span className="time-field"><span aria-hidden="true" className={draft.endTime ? '' : 'time-placeholder'}>{draft.endTime || '시간 선택'}</span><input type="time" value={draft.endTime} onClick={openTimePicker} onChange={event => setDraft({ ...draft, endTime: event.target.value })} required /></span></label>
+        <label>시작<span className="time-field"><span aria-hidden="true" className={draft.startTime ? '' : 'time-placeholder'}>{draft.startTime || '시간 선택'}</span><input type="time" value={draft.startTime} onClick={openTimePicker} onChange={event => { const startTime = event.target.value; const endTime = selectedDuration === null ? draft.endTime : endAfter(startTime, selectedDuration); setDraft({ ...draft, startTime, endTime }); if (selectedDuration !== null && !endTime) setSelectedDuration(null) }} required /></span></label>
+        <label>종료<span className="time-field"><span aria-hidden="true" className={draft.endTime ? '' : 'time-placeholder'}>{draft.endTime || '시간 선택'}</span><input type="time" value={draft.endTime} onClick={openTimePicker} onChange={event => { setDraft({ ...draft, endTime: event.target.value }); setSelectedDuration(null) }} required /></span></label>
       </div>
+      <fieldset className="duration-shortcuts"><legend>종료시간 빠른 입력</legend><div>{durationPresets.map(duration => <button key={duration} type="button" aria-pressed={selectedDuration === duration} disabled={!endAfter(draft.startTime, duration)} onClick={() => { setDraft({ ...draft, endTime: endAfter(draft.startTime, duration) }); setSelectedDuration(duration); setError('') }}>+{duration}분</button>)}</div></fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions"><button className="primary" type="submit">{editingId ? '변경 저장' : '항목 추가'}</button>{editingId && <button type="button" onClick={reset}>취소</button>}</div>
     </form></>}
