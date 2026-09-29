@@ -292,13 +292,15 @@ test('새 다크 설정 화면의 탐색과 메뉴가 좁은 화면에서도 유
   await page.goto('/')
   await page.getByRole('button', { name: '설정 열기' }).click()
   await page.getByLabel('테마').selectOption('dark')
-  await expect(page.locator('.current-school-card')).toContainText('내 학교')
+  await expect(page.locator('.current-school-context span')).toHaveText('현재 시계')
+  await expect(page.locator('.current-school-context strong')).toHaveText('내 학교 · 기본 세트')
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(14, 20, 28)')
 
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
   for (const width of [320, 390, 1200]) {
     await page.setViewportSize({ width, height: 844 })
     await fits()
+    expect((await page.locator('.current-school-context').boundingBox())!.height).toBeLessThan(60)
   }
 
   await page.setViewportSize({ width: 320, height: 568 })
