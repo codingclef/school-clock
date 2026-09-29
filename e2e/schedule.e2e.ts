@@ -375,7 +375,7 @@ test('새 다크 설정 화면의 탐색과 메뉴가 좁은 화면에서도 유
   await page.getByLabel('테마').selectOption('dark')
   await expect(page.locator('.current-school-context span')).toHaveText('현재 시계')
   await expect(page.locator('.current-school-context strong')).toHaveText('내 학교 · 기본 세트')
-  await expect(page.locator('.page-header .current-school-context')).toHaveCount(1)
+  await expect(page.locator('.settings-header + .current-school-context')).toHaveCount(1)
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(14, 20, 28)')
 
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
