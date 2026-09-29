@@ -7,11 +7,9 @@
 .back-button:hover, .text-button:hover, .section-action:hover { background: var(--accent-wash); }
 .app-version { margin-top: 26px; color: var(--muted); text-align: center; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .settings-grid, .school-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
-.current-school-card { position: relative; min-height: 129px; margin-top: 28px; padding: 21px 76px 21px 23px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule)); border-radius: 19px; background: var(--panel-strong); }
-.current-school-card > span:first-child { color: var(--accent); font-size: .72rem; font-weight: 750; letter-spacing: .04em; }
-.current-school-card h2 { margin: 8px 0 4px; font-size: 1.75rem; font-weight: 750; letter-spacing: -.06em; }
-.current-school-card p { margin: 0; color: var(--muted); font-size: .83rem; }
-.current-school-mark { position: absolute; top: 35px; right: 22px; display: grid; place-items: center; width: 47px; height: 47px; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--rule)); border-radius: 50%; color: var(--accent); font-size: 1.6rem; }
+.current-school-context { display: flex; align-items: baseline; gap: 15px; min-width: 0; margin-top: 16px; padding: 16px 1px 14px; border-bottom: 1px solid var(--rule); }
+.current-school-context span { flex: none; color: var(--accent); font-size: .72rem; font-weight: 750; }
+.current-school-context strong { min-width: 0; overflow: hidden; font-size: .91rem; font-weight: 710; text-overflow: ellipsis; white-space: nowrap; }
 .settings-section { min-width: 0; margin-top: 27px; }
 .section-heading, .item-order-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 11px; }
 .section-heading h2, .item-order-toolbar h2, .item-form-heading { margin: 0; font-size: 1.05rem; font-weight: 750; letter-spacing: -.045em; }

@@ -300,7 +300,7 @@ export default function App() {
     {notice && <p className="notice" role="status">{notice}</p>}
     {page === 'settings' ? <div className="settings-content settings-grid">
       <div className="settings-main-column">
-        {activeSchool && <section className="current-school-card"><span>현재 시계에 사용 중</span><h2>{activeSchool.name}</h2><p>{activeSchool.sets.find(set => set.id === activeSchool.defaultSetId)?.name ?? '주간 세트'} · 주간 세트</p><span className="current-school-mark" aria-hidden="true">◷</span></section>}
+        {activeSchool && <div className="current-school-context"><span>현재 시계</span><strong>{activeSchool.name} · {activeSchool.sets.find(set => set.id === activeSchool.defaultSetId)?.name ?? '주간 세트'}</strong></div>}
         <section className="settings-section"><div className="section-heading"><h2>학교</h2><button className="section-action" type="button" aria-label="+ 학교 만들기" onClick={addSchool}>＋ 학교 추가</button></div>
           <div className="group-panel school-list">{data.schools.map(value => <div className="school-row" key={value.id}><button className="school-row-open" type="button" aria-label={`${value.name} 시간표 관리`} onClick={() => { setViewingSchoolId(value.id); setPage('school') }}><strong>{value.name}</strong><small>주간 세트 {value.sets.length}개 · 하루 시간표 {data.presets.filter(preset => preset.schoolId === value.id).length}개</small></button><button className="school-row-use" type="button" aria-label={value.id === activeSchool?.id ? `${value.name} 시계 사용 중` : `${value.name} 시계에 사용`} disabled={value.id === activeSchool?.id} onClick={() => selectSchool(value.id)}>{value.id === activeSchool?.id ? '사용 중' : '사용하기'}</button></div>)}</div>
         </section>
