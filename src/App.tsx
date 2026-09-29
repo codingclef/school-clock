@@ -208,7 +208,7 @@ export default function App() {
     const update = () => {
       const dark = data.settings.theme === 'dark' || (data.settings.theme === 'system' && media.matches)
       document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0e141c' : '#f4f1e9')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0e141c' : '#ffffff')
     }
     update()
     media.addEventListener('change', update)
@@ -369,7 +369,7 @@ export default function App() {
     </div>
     {!data.presets.some(preset => preset.schoolId === activeSchool?.id) && <button className="setup-link" type="button" onClick={() => { setViewingSchoolId(activeSchool?.id ?? null); setPage('school') }}>시간표 만들기</button>}
   </main> : <main className="settings-page">
-    <header className="page-header"><button className="back-button" type="button" aria-label={page === 'editor' || page === 'weekset' ? school?.name ?? '학교' : page === 'school' ? '설정' : '시계'} onClick={() => setPage(page === 'editor' || page === 'weekset' ? 'school' : page === 'school' ? 'settings' : 'clock')}>← <span>{page === 'editor' || page === 'weekset' ? school?.name ?? '학교' : page === 'school' ? '설정' : '시계'}</span></button><h1>{page === 'editor' ? '하루 시간표 편집' : page === 'weekset' ? '주간 세트 편집' : page === 'school' ? school?.name ?? '학교' : '설정'}</h1></header>
+    <header className="page-header"><button className="back-button" type="button" aria-label={page === 'editor' || page === 'weekset' ? school?.name ?? '학교' : page === 'school' ? '설정' : '시계'} onClick={() => setPage(page === 'editor' || page === 'weekset' ? 'school' : page === 'school' ? 'settings' : 'clock')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg></button><h1>{page === 'editor' ? '하루 시간표 편집' : page === 'weekset' ? '주간 세트 편집' : page === 'school' ? school?.name ?? '학교' : '설정'}</h1></header>
     {notice && <p className="notice" role="status">{notice}</p>}
     {page === 'settings' ? <div className="settings-content settings-grid">
       <div className="settings-main-column">
