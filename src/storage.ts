@@ -192,7 +192,7 @@ function validateV2(value: Record<string, unknown>): LegacyData {
 function migrateV2(old: LegacyData): AppData {
   const schools = new Map(old.schools.map(school => [school.id, school.name]))
   const label = (schoolName: string, name: string) => old.schools.length === 1 && schoolName === '내 학교' ? name : `${schoolName} · ${name}`
-  const presets = old.presets.map(({ schoolId, ...preset }) => ({ ...preset, name: label(schools.get(schoolId)!, preset.name) }))
+  const presets = old.presets.map(preset => ({ ...preset }))
   const ids = new Set<string>()
   let activeSetId = ''
   const sets = old.schools.flatMap(school => school.sets.map(set => {
@@ -205,7 +205,7 @@ function migrateV2(old: LegacyData): AppData {
     }
   }))
   const { activePresetId: _preset, activeSchoolId: _school, ...settings } = old.settings
-  return validateCurrent({ version: 3, settings: { ...settings, activeSetId: activeSetId || sets[0].id }, presets, sets })
+  return validateCurrent({ version: 3, settings: { ...settings, activeSetId: activeSetId || sets[0].id }, presets, sets, schools: old.schools.map(({ id, name }) => ({ id, name })) })
 }
 
 function validateCurrent(value: Record<string, unknown>): AppData {
@@ -215,10 +215,16 @@ function validateCurrent(value: Record<string, unknown>): AppData {
       typeof settings.wakeLockEnabled !== 'boolean' || typeof settings.showRemainingTime !== 'boolean' ||
       (settings.clockOrientation !== undefined && !['portrait', 'landscape-left', 'landscape-right'].includes(settings.clockOrientation as string)) ||
       (settings.clockFormat !== undefined && !['12h', '24h'].includes(settings.clockFormat as string))) throw new Error('설정이 올바르지 않습니다.')
-  if (!Array.isArray(value.presets) || !Array.isArray(value.sets) || !value.sets.length) throw new Error('지원하지 않는 데이터 형식입니다.')
+  if (!Array.isArray(value.presets) || !Array.isArray(value.sets) || !value.sets.length || (value.schools !== undefined && !Array.isArray(value.schools))) throw new Error('지원하지 않는 데이터 형식입니다.')
+  const schoolIds = new Set<string>()
+  const schools = (value.schools ?? []) as unknown[]
+  for (const school of schools) {
+    if (!object(school) || typeof school.id !== 'string' || !school.id || schoolIds.has(school.id) || typeof school.name !== 'string' || !school.name.trim()) throw new Error('학교 정보가 올바르지 않습니다.')
+    schoolIds.add(school.id)
+  }
   const presetIds = new Set<string>()
   for (const preset of value.presets) {
-    if (!object(preset) || typeof preset.id !== 'string' || !preset.id || presetIds.has(preset.id) || typeof preset.name !== 'string' || !preset.name.trim()) throw new Error('하루 시간표 정보가 올바르지 않습니다.')
+    if (!object(preset) || typeof preset.id !== 'string' || !preset.id || presetIds.has(preset.id) || typeof preset.name !== 'string' || !preset.name.trim() || (preset.schoolId !== undefined && preset.schoolId !== null && !schoolIds.has(preset.schoolId as string))) throw new Error('하루 시간표 정보가 올바르지 않습니다.')
     presetIds.add(preset.id)
     validateItemsData(preset.items)
   }
@@ -235,7 +241,7 @@ function validateCurrent(value: Record<string, unknown>): AppData {
       dateOverrides: Object.fromEntries(Object.entries(set.dateOverrides as Record<string, string | null>).map(([key, id]) => [key, presetIds.has(id ?? '') ? id : null]))
     } as WeeklySet
   })
-  return { version: 3, settings: { ...settings, activeSetId: setIds.has(settings.activeSetId) ? settings.activeSetId : sets[0].id } as AppData['settings'], presets: value.presets as SchedulePreset[], sets }
+  return { version: 3, settings: { ...settings, activeSetId: setIds.has(settings.activeSetId) ? settings.activeSetId : sets[0].id } as AppData['settings'], presets: value.presets as SchedulePreset[], sets, schools: schools as AppData['schools'] }
 }
 
 export function validateAppData(value: unknown): AppData {

@@ -16,6 +16,7 @@
 .current-school-context strong { min-width: 0; overflow: hidden; color: var(--muted); font-size: .76rem; font-weight: 680; text-overflow: ellipsis; white-space: nowrap; }
 .settings-section { min-width: 0; margin-top: 27px; }
 .section-heading, .item-order-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 11px; }
+.section-actions { display: flex; align-items: center; gap: 10px; }
 .section-heading h2, .item-order-toolbar h2, .item-form-heading { margin: 0; font-size: 1.05rem; font-weight: 750; letter-spacing: -.045em; }
 .section-action { min-height: 44px; padding: 5px 2px; border: 0; border-radius: 8px; background: transparent; color: var(--accent); font-size: .84rem; font-weight: 750; white-space: nowrap; }
 .group-panel { min-width: 0; overflow: hidden; border: 1px solid var(--rule); border-radius: 16px; background: var(--surface); }
@@ -58,6 +59,21 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
 .editor-intro { margin: 29px 0 31px; }
 .editor-intro h2 { margin: 0 0 10px; font-size: 1.85rem; font-weight: 750; letter-spacing: -.06em; }
 .editor-intro p { margin: 0; color: var(--muted); font-size: .83rem; }
+.school-assignment { display: flex; align-items: end; gap: 8px; margin: -12px 0 25px; }
+.school-assignment label, .school-add-form label { display: grid; flex: 1; gap: 7px; min-width: 0; color: var(--muted); font-size: .78rem; font-weight: 700; }
+.school-assignment select, .school-add-form input, .school-row input { min-width: 0; min-height: 48px; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: .9rem; }
+.school-assignment select { width: 100%; }
+.school-assignment .text-button { flex: none; }
+.school-row { display: flex; align-items: center; gap: 5px; min-height: 68px; padding: 9px 11px 9px 15px; }
+.school-row > span { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.school-row strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .94rem; }
+.school-row small { color: var(--muted); font-size: .72rem; }
+.school-row input { flex: 1; width: 100%; }
+.school-row .text-button { flex: none; padding-inline: 5px; font-size: .78rem; }
+.school-empty { margin: 0; padding: 20px 15px; color: var(--muted); font-size: .84rem; }
+.school-add-form { display: flex; align-items: end; gap: 8px; margin-top: 22px; }
+.school-add-form input { width: 100%; }
+.school-add-inline { margin: -12px 0 23px; }
 .preset-list { overflow: visible; }
 .preset-row { position: relative; }
 .preset-row > input { min-width: 0; flex: 1; padding: 8px; border: 1px solid var(--accent); border-radius: 8px; background: var(--background); color: var(--ink); }
@@ -78,6 +94,7 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
 .editor-content { max-width: 760px; }
 .weekset-name { display: grid; gap: 8px; margin: 0 0 28px; color: var(--muted); font-size: .78rem; font-weight: 700; }
 .weekset-name input { min-height: 52px; padding: 10px 15px; border: 1px solid var(--rule); border-radius: 11px; background: var(--surface); color: var(--ink); font-size: .95rem; font-weight: 700; }
+.preset-name-field { margin-top: 29px; }
 .planner-days { display: grid; }
 .weekday-row { display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 0 15px; }
 .weekday-row + .weekday-row { border-top: 1px solid var(--rule); }

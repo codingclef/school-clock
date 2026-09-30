@@ -14,8 +14,11 @@ export type ScheduleItem = {
 export type SchedulePreset = {
   id: string
   name: string
+  schoolId?: string | null
   items: ScheduleItem[]
 }
+
+export type School = { id: string; name: string }
 
 export type DayAssignments = Record<Weekday, string | null>
 export type WeeklySet = {
@@ -39,6 +42,7 @@ export type AppData = {
   }
   presets: SchedulePreset[]
   sets: WeeklySet[]
+  schools: School[]
 }
 
 export const blankDays = (presetId: string | null = null): DayAssignments =>
@@ -58,6 +62,6 @@ export const defaultData = (): AppData => {
   return {
     version: 3,
     settings: { activeSetId: set.id, theme: 'system', wakeLockEnabled: true, showRemainingTime: true, clockFormat: '12h' },
-    presets: [preset], sets: [set]
+    presets: [preset], sets: [set], schools: []
   }
 }

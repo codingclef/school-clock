@@ -86,7 +86,9 @@ describe('저장·백업·마이그레이션', () => {
     const raw = JSON.stringify(v2Data())
     localStorage.setItem('school-clock-data', raw)
     const migrated = loadAppData()
-    expect(migrated.presets.map(value => value.name)).toEqual(['A학교 · 45분', 'B학교 · 40분'])
+    expect(migrated.presets.map(value => value.name)).toEqual(['45분', '40분'])
+    expect(migrated.schools.map(value => value.name)).toEqual(['A학교', 'B학교'])
+    expect(migrated.presets.map(value => value.schoolId)).toEqual(['A', 'B'])
     expect(migrated.sets.map(value => value.name)).toEqual(['A학교 · 기본', 'B학교 · 기본'])
     expect(migrated.settings.activeSetId).toBe('a-set')
     expect(migrated.sets[0].dateOverrides['2026-09-22']).toBeNull()
@@ -120,6 +122,16 @@ describe('저장·백업·마이그레이션', () => {
     expect(localStorage.getItem('school-clock-data')).toBe('{bad json')
     expect(() => importAppData('{')).toThrow()
     expect(() => validateAppData({ version: 3, settings: {}, presets: [], sets: [] })).toThrow()
+  })
+  it('이전 v3 데이터와 학교 분류를 포함한 백업을 유지한다', () => {
+    const { schools: _schools, ...previous } = loadAppData()
+    localStorage.setItem('school-clock-data', JSON.stringify(previous))
+    const loaded = loadAppData()
+    expect(loaded.schools).toEqual([])
+    const school = { id: 'A', name: 'A학교' }
+    const classified = saveAppData({ ...loaded, schools: [school], presets: loaded.presets.map(value => ({ ...value, schoolId: school.id })) })
+    expect(importAppData(exportAppData(classified)).presets[0].schoolId).toBe('A')
+    expect(loadAppData().schools).toEqual([school])
   })
 })
 
