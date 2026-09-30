@@ -1,4 +1,4 @@
-import { weekdays, type AppData, type SchedulePreset, type School, type WeeklySet, type Weekday } from './types'
+import { weekdays, type AppData, type SchedulePreset, type WeeklySet, type Weekday } from './types'
 
 export const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
@@ -14,16 +14,15 @@ export function mondayKey(key: string): string {
   return date.toISOString().slice(0, 10)
 }
 
-export function presetForDate(data: AppData, date: Date): { school?: School; set?: WeeklySet; preset?: SchedulePreset } {
-  const school = data.schools.find(value => value.id === data.settings.activeSchoolId)
+export function presetForDate(data: AppData, date: Date): { set?: WeeklySet; preset?: SchedulePreset } {
+  const set = data.sets.find(value => value.id === data.settings.activeSetId)
   const day = date.getDay()
-  if (!school || day === 0 || day === 6) return { school }
+  if (!set || day === 0 || day === 6) return { set }
   const key = dateKey(date)
   const monday = mondayKey(key)
   const weekday = weekdays[day - 1] as Weekday
-  const set = school.sets.find(value => value.id === school.defaultSetId)
-  let id = set?.days[weekday] ?? null
-  if (Object.hasOwn(school.weekOverrides, monday)) id = school.weekOverrides[monday][weekday]
-  if (Object.hasOwn(school.dateOverrides, key)) id = school.dateOverrides[key]
-  return { school, set, preset: data.presets.find(value => value.id === id && value.schoolId === school.id) }
+  let id = set.days[weekday]
+  if (Object.hasOwn(set.weekOverrides, monday)) id = set.weekOverrides[monday][weekday]
+  if (Object.hasOwn(set.dateOverrides, key)) id = set.dateOverrides[key]
+  return { set, preset: data.presets.find(value => value.id === id) }
 }
