@@ -14,28 +14,23 @@ export type ScheduleItem = {
 export type SchedulePreset = {
   id: string
   name: string
-  schoolId: string
   items: ScheduleItem[]
 }
 
 export type DayAssignments = Record<Weekday, string | null>
-export type WeeklySet = { id: string; name: string; days: DayAssignments }
-
-export type School = {
+export type WeeklySet = {
   id: string
   name: string
-  sets: WeeklySet[]
-  defaultSetId: string
+  days: DayAssignments
   // Earlier previews allowed date exceptions. Keep applying them until their owner removes them.
   weekOverrides: Record<string, DayAssignments>
   dateOverrides: Record<string, string | null>
 }
 
 export type AppData = {
-  version: 2
+  version: 3
   settings: {
-    activePresetId: string | null
-    activeSchoolId: string | null
+    activeSetId: string
     theme: 'light' | 'dark' | 'system'
     wakeLockEnabled: boolean
     showRemainingTime: boolean
@@ -43,32 +38,26 @@ export type AppData = {
     clockFormat?: '12h' | '24h'
   }
   presets: SchedulePreset[]
-  schools: School[]
+  sets: WeeklySet[]
 }
 
 export const blankDays = (presetId: string | null = null): DayAssignments =>
   Object.fromEntries(weekdays.map(day => [day, presetId])) as DayAssignments
 
-export const createPreset = (name: string, schoolId: string): SchedulePreset => ({
-  id: crypto.randomUUID(), name, schoolId, items: []
+export const createPreset = (name: string): SchedulePreset => ({
+  id: crypto.randomUUID(), name, items: []
 })
 
 export const createSet = (name = '기본 세트', presetId: string | null = null): WeeklySet => ({
-  id: crypto.randomUUID(), name, days: blankDays(presetId)
+  id: crypto.randomUUID(), name, days: blankDays(presetId), weekOverrides: {}, dateOverrides: {}
 })
 
-export const createSchool = (name = '새 학교', presetId: string | null = null): School => {
-  const set = createSet('기본 세트', presetId)
-  return { id: crypto.randomUUID(), name, sets: [set], defaultSetId: set.id, weekOverrides: {}, dateOverrides: {} }
-}
-
 export const defaultData = (): AppData => {
-  const school = createSchool('내 학교')
-  const preset = createPreset('내 시간표', school.id)
-  school.sets[0].days = blankDays(preset.id)
+  const preset = createPreset('내 시간표')
+  const set = createSet('기본 세트', preset.id)
   return {
-    version: 2,
-    settings: { activePresetId: preset.id, activeSchoolId: school.id, theme: 'system', wakeLockEnabled: true, showRemainingTime: true, clockFormat: '12h' },
-    presets: [preset], schools: [school]
+    version: 3,
+    settings: { activeSetId: set.id, theme: 'system', wakeLockEnabled: true, showRemainingTime: true, clockFormat: '12h' },
+    presets: [preset], sets: [set]
   }
 }
