@@ -157,15 +157,23 @@ describe('주간 세트 적용', () => {
 })
 
 describe('화면과 기기 기능', () => {
-  it('설정에 주간 세트와 공용 하루 시간표를 표시한다', () => {
+  it('시간표와 앱 설정을 분리하고 편집 뒤 시간표로 돌아온다', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: '설정 열기' }))
-    expect(screen.getByText(`버전 ${version} · 빌드 test`)).toBeTruthy()
+    expect(screen.getByRole('tab', { name: '시간표' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByRole('heading', { name: '주간 세트' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: '하루 시간표' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: '시계 표시' })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: '앱 설정' }))
+    expect(screen.getByRole('heading', { name: '시계 표시' })).toBeTruthy()
+    expect(screen.getByText(`버전 ${version} · 빌드 test`)).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: '주간 세트' })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: '시간표' }))
     fireEvent.click(screen.getByRole('button', { name: '기본 세트 요일 배치' }))
     expect(screen.getByLabelText('월요일 하루 시간표')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '설정' }))
+    expect(screen.getByRole('tab', { name: '시간표' }).getAttribute('aria-selected')).toBe('true')
   })
   it('한글 조합 중 Enter는 이름 입력을 확정하지 않는다', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
